@@ -1,5 +1,5 @@
 // Asks one online text file what the newest versions are. It is the ports.json of the newest release, so there is only one file to keep up to date.
-// Only looks: nothing is downloaded or replaced, and nothing about the player is sent. Of the online file only versions, news and Nexus links are used.
+// Only looks: nothing is downloaded or replaced, and nothing about the player is sent. Of the online file only versions, news and links to our own pages are used.
 using System;
 using System.IO;
 using System.Linq;
@@ -7,7 +7,7 @@ using System.Net;
 using System.Text;
 
 /// <summary>The part of ports.json about the program itself.</summary>
-public class About { public string version = "", nexus = ""; public string[] news = { }; }
+public class About { public string version = "", page = ""; public string[] news = { }; }
 
 public static class Updates
 {
@@ -26,10 +26,10 @@ public static class Updates
             if (n > Most) throw new InvalidDataException("the update file is too big");
             var c = Json.Parse<Catalogue>(Encoding.UTF8.GetString(b, 0, n).TrimStart('\uFEFF')); Version v;
             if (c.manager == null || !Version.TryParse(c.manager.version, out v) || c.ports == null) throw new InvalidDataException("the update file holds no version");
-            c.manager.nexus = Page(c.manager.nexus); c.manager.news = (c.manager.news ?? new string[0]).Where(t => t != null).Take(8).Select(t => t.Length > 160 ? t.Substring(0, 160) + "…" : t).ToArray();
-            c.ports = c.ports.Where(p => p != null && Version.TryParse(p.version, out v)).ToArray(); foreach (var p in c.ports) p.nexus = Page(p.nexus);
+            c.manager.page = Page(c.manager.page); c.manager.news = (c.manager.news ?? new string[0]).Where(t => t != null).Take(8).Select(t => t.Length > 160 ? t.Substring(0, 160) + "…" : t).ToArray();
+            c.ports = c.ports.Where(p => p != null && Version.TryParse(p.version, out v)).ToArray(); foreach (var p in c.ports) p.page = Page(p.page);
             return c;
         }
     }
-    static string Page(string s) { return s != null && s.StartsWith(Catalogue.Nexus) ? s : ""; }  // a link from the net leads to Nexus or nowhere
+    static string Page(string s) { return s != null && Catalogue.Ours(s) ? s : ""; }  // a link from the net leads to our own pages or nowhere
 }

@@ -100,6 +100,16 @@ static class Tests
         var other = Path.Combine(box, "dropped.zip"); File.Move(BatZip("2.0"), other); True(z.Newest("akmash").version == "0.10", "gone from Downloads"); z.Add(other); True(z.Newest("akmash").zip == other, "a dropped zip");
     }
 
+    static void LibrarySeen()
+    {
+        Fresh(); True(CodeWalker.Find(down, kept) == null && CodeWalker.Find(Path.Combine(box, "no such folder"), kept) == null, "no CodeWalker yet");
+        File.WriteAllText(Path.Combine(down, "codewalker.core.1.0.3.nupkg"), "PK half a download"); Zip("codewalker.core.9.nupkg", "lib/netstandard2.0/CodeWalker.Core.dll=another one"); True(CodeWalker.Find(down, kept) == null && !Directory.Exists(kept), "half a download and another version are not taken");
+        using (var h = SHA256.Create()) CodeWalker.Sha = BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes("the library"))).Replace("-", "").ToLowerInvariant();
+        Zip("codewalker.core.1.0.3 (1).nupkg", "lib/netstandard2.0/CodeWalker.Core.dll=the library"); var dll = CodeWalker.Find(down, kept); True(dll != null && File.ReadAllText(dll) == "the library", "the right one is taken");
+        Directory.Delete(down, true); True(CodeWalker.Find(down, kept) == dll, "and kept when Downloads is tidied up"); File.WriteAllText(dll, "changed"); True(CodeWalker.Find(down, kept) == null, "a changed one is not used");
+        Fresh(); BatZip(extra: "if not \"%PORT_CODEWALKER%\"==\"C:\\x & y\\a.dll\" exit /b 1\r\n"); var m = M(); m.Library = "C:\\x & y\\a.dll"; m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest); True(m.Get("akmash") != null, "the converter is told where it is");
+    }
+
     static void SwitchAndUninstall()
     {
         Fresh(); var before = Tree(); BatZip(); VadZip();
@@ -179,13 +189,13 @@ static class Tests
         bad("somebody else's file", "own list", new[] { "gta/dinput8.dll=x" }); bad("GTA's archive", "own list", new[] { "gta/mods/update/update.rpf=x" }); bad("another port's file", "own list", new[] { "gta/VaderTFU.asi=x" }); bad("not complete", "missing", new string[0]);
         File.Delete(Path.Combine(down, "bad.zip"));
 
-        BatZip("2", extra: "echo no model found\r\nexit /b 3\r\n"); True(Refuses(() => Install("akmash"), "no model found", "a converter that fails").Contains("Nothing was installed") && Tree() == before, "nothing changed");
+        BatZip("2", extra: "echo big> \"%TEMP%\\big.tmp\"\r\necho no model found\r\nexit /b 3\r\n"); True(Refuses(() => Install("akmash"), "no model found", "a converter that fails").Contains("Nothing was installed") && Tree() == before && !Directory.Exists(Path.Combine(kept, "temp")), "nothing changed, no temporary files left");
         BatZip("3", extra: "echo x> \"%PORT_OUT%\\steam_api64.dll\"\r\n"); Refuses(() => Install("akmash"), "own list", "a converter that makes a wrong file"); True(Tree() == before, "nothing changed");
-        BatZip("4", extra: "ping -n 60 127.0.0.1 >nul\r\n"); var m = M(); var clock = Stopwatch.StartNew(); m.Say = s => { if (s.StartsWith("reading")) ThreadPool.QueueUserWorkItem(o => { Thread.Sleep(300); m.Cancel(); }); };
-        Refuses(() => m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest), "Stopped", "a converter that is stopped"); True(clock.ElapsedMilliseconds < 20000, "stopped at once");
+        BatZip("4", extra: "powershell -NoProfile -Command \"$d = '\\\\?\\' + $env:TEMP + ('\\' + 'x' * 90) * 3; [void][IO.Directory]::CreateDirectory($d); [IO.File]::WriteAllText($d + '\\big.tmp', 'x')\"\r\necho long path made: %errorlevel%\r\nping -n 60 127.0.0.1 >nul\r\n"); var m = M(); var clock = Stopwatch.StartNew(); m.Say = s => { if (s.StartsWith("long path made: 0")) ThreadPool.QueueUserWorkItem(o => { Thread.Sleep(300); m.Cancel(); }); };
+        Refuses(() => m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest), "Stopped", "a converter that is stopped"); True(clock.ElapsedMilliseconds < 20000, "stopped at once"); m = M(); m.Recover(); True(!Directory.Exists(Path.Combine(kept, "temp")), "a stopped one leaves no temporary files");
         M().Recover(); True(Tree() == before, "a stopped install leaves nothing");
 
-        foreach (var j in new[] { "\"files\":[\"../x\"]", "\"files\":[\"*\"]", "\"files\":[\"mods/update/update.rpf\"]", "\"files\":[\"a*/b\"]", "\"files\":[]", "\"files\":[\"a\"],\"nexus\":\"https://example.com\"" })
+        foreach (var j in new[] { "\"files\":[\"../x\"]", "\"files\":[\"*\"]", "\"files\":[\"mods/update/update.rpf\"]", "\"files\":[\"a*/b\"]", "\"files\":[]", "\"files\":[\"a\"],\"page\":\"https://example.com\"" })
         { var f = Path.Combine(box, "ports.json"); Put(f, "{\"ports\":[{\"id\":\"a\"," + j + "}]}"); try { Catalogue.Read(f); } catch (Refused) { count++; continue; } throw new Exception("FAILED: catalogue took " + j); }
     }
 
@@ -211,9 +221,10 @@ static class Tests
     {
         var mine = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")); True(mine.manager.version == Updates.Mine, "ports.json and About.cs name the same version");
         True(Zips.Compare("0.10", "0.9") > 0 && Zips.Compare("1.0", "1.0.0") == 0 && Zips.Compare("1.0.1", "1.0") > 0 && Zips.Compare("0.1", Updates.Mine) == 0, "comparing versions");
-        var question = ""; var c = Updates.Ask(Serve("200 OK", "\uFEFF{\"manager\":{\"version\":\"9.0\",\"nexus\":\"https://www.nexusmods.com/gta5/mods/1\",\"news\":[\"New port\",null,\"" + new string('x', 5000) + "\"]},\"later\":1,\"ports\":[null,{\"id\":\"akmash\",\"version\":\"2.0\",\"nexus\":\"https://evil.example\"},{\"id\":\"b\",\"version\":\"soon\"}]}", q => question = q));
-        True(c.manager.version == "9.0" && c.manager.nexus.EndsWith("/1") && c.manager.news.Length == 2 && c.manager.news[1].Length < 200, "the news");
-        True(c.ports.Length == 1 && c.ports[0].version == "2.0" && c.ports[0].nexus == "", "a port's version; a link that is not to Nexus is dropped");
+        var question = ""; var c = Updates.Ask(Serve("200 OK", "\uFEFF{\"manager\":{\"version\":\"9.0\",\"page\":\"https://www.nexusmods.com/gta5/mods/1\",\"news\":[\"New port\",null,\"" + new string('x', 5000) + "\"]},\"later\":1,\"ports\":[null,{\"id\":\"akmash\",\"version\":\"2.0\",\"page\":\"https://evil.example\"},{\"id\":\"b\",\"version\":\"soon\"}]}", q => question = q));
+        True(c.manager.version == "9.0" && c.manager.page.EndsWith("/1") && c.manager.news.Length == 2 && c.manager.news[1].Length < 200, "the news");
+        True(Catalogue.Ours("https://github.com/GameMashUpMods/gta-port-manager/releases") && !Catalogue.Ours("https://github.com/GameMashUpModsX/a") && !Catalogue.Ours("https://github.com/other/a") && !Catalogue.Ours("http://www.nexusmods.com/a"), "only Nexus and our own GitHub are linked");
+        True(c.ports.Length == 1 && c.ports[0].version == "2.0" && c.ports[0].page == "", "a port's version; a link to somewhere else is dropped");
         True(question.StartsWith("GET /ports.json ") && !question.Contains(Environment.UserName) && !question.Contains(Environment.MachineName) && !question.Contains("Cookie"), "nothing about the player is sent");
         True(Updates.Ask(Serve("200 OK", File.ReadAllText(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")))).manager.version == Updates.Mine, "our own ports.json works as the online file");
         foreach (var bad in new[] { new[] { "404 Not Found", "" }, new[] { "302 Found\r\nLocation: http://127.0.0.1/x", "" }, new[] { "200 OK", "" }, new[] { "200 OK", "<html>sign in to the hotel's network</html>" }, new[] { "200 OK", "{}" }, new[] { "200 OK", "{\"manager\":null}" }, new[] { "200 OK", "{\"manager\":{\"version\":\"new\"}}" }, new[] { "200 OK", new string(' ', 300000) }, new[] { "", "" } })
@@ -267,8 +278,9 @@ static class Tests
         Fresh(true, Path.Combine(Path.GetDirectoryName(Self), "demo")); BatZip(extra: "for /l %%i in (1,1,6) do (echo converting part %%i of 6& ping -n 2 127.0.0.1 >nul)\r\n"); VadZip(); var f = new Dictionary<string, string>();
         foreach (var p in Ports) { Put(Path.Combine(guest, p.game.file.Replace('/', '\\')), "pretend"); f[p.id] = guest; }
         // the pretend online file: change it while the window is open, then press "Check now"
-        File.WriteAllText(Path.Combine(box, "online.json"), "{\r\n  \"manager\": { \"version\": \"0.1\", \"nexus\": \"https://www.nexusmods.com/gta5\", \"news\": [\"New port: somebody new\", \"New theme: Gotham at night\"] },\r\n  \"ports\": [{ \"id\": \"vadertfu\", \"version\": \"1.1.0\", \"nexus\": \"https://www.nexusmods.com/gta5\" }]\r\n}\r\n");
-        Directory.CreateDirectory(kept); Json.Write(Path.Combine(kept, "folders.json"), new { gta = gta, games = f }); box = null; return 0;
+        File.WriteAllText(Path.Combine(box, "online.json"), "{\r\n  \"manager\": { \"version\": \"0.1\", \"page\": \"https://www.nexusmods.com/gta5\", \"news\": [\"New port: somebody new\", \"New theme: Gotham at night\"] },\r\n  \"ports\": [{ \"id\": \"vadertfu\", \"version\": \"1.1.0\", \"page\": \"https://www.nexusmods.com/gta5\" }]\r\n}\r\n");
+        Directory.CreateDirectory(kept); var real = CodeWalker.Find(Finder.Downloads(), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Port Manager")); if (real != null) File.Copy(real, Path.Combine(kept, "CodeWalker.Core.dll"));  // else the window says it is missing
+        Json.Write(Path.Combine(kept, "folders.json"), new { gta = gta, games = f }); box = null; return 0;
     }
 
     static int Main(string[] a)
@@ -280,7 +292,7 @@ static class Tests
         if (a.Length > 1 && a[0] == "archive") return Archive(a[1]);
         try
         {
-            var tests = new Action[] { DownloadSeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen }.ToDictionary(t => t.Method.Name);
+            var tests = new Action[] { DownloadSeen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen }.ToDictionary(t => t.Method.Name);
             foreach (var job in new[] { "play akmash", "play vadertfu", "off -", "uninstall akmash", "install akmash" }) foreach (var open in new[] { true, false }) foreach (var first in new[] { 1, 2, 3 }) { var o = open; var j = job; var f = first; tests["cuts " + f + ", " + j + (o ? "" : ", locked archive")] = () => PowerCuts(o, j, f, 3); }
             if (a.Length > 0) { tests[a[0]](); Console.WriteLine("ok  " + a[0] + ", " + count + " checks"); return 0; }
             // each one in its own process with its own folder, a few at a time, the long ones first

@@ -23,6 +23,8 @@ public class Manager
     public Func<bool> Running = () => GameNames.Any(n => Process.GetProcessesByName(n).Length > 0);
     public Action<string> Say = s => { };
 
+    /// <summary>CodeWalker.Core.dll, for the converters</summary>
+    public string Library = "";
     readonly string gta, home, kept; readonly Port[] all; State st; Process converter; volatile bool cancelled;
     const string Archive = "mods/update/update.rpf";
 
@@ -60,7 +62,7 @@ public class Manager
                 var now = In("ports", Path.GetFileName(d));
                 if (Directory.Exists(now)) Wipe(d); else { Directory.CreateDirectory(In("ports")); Directory.Move(d, now); }
             }
-        Wipe(In("old")); Wipe(In("work")); Finish();
+        Wipe(In("old")); Wipe(Temp); Wipe(In("work")); Finish();
     }
 
     // ---------------------------------------------------------------------------------------------- install
@@ -70,7 +72,7 @@ public class Manager
         cancelled = false; Guard();
         if (pkg.id != port.id) throw new Refused("This zip belongs to another port.");
         if (Foreign(port)) throw new Refused(ForeignSay(port));
-        var work = In("work"); Wipe(work); Directory.CreateDirectory(work);
+        var work = In("work"); Wipe(work); Wipe(Temp); Directory.CreateDirectory(work);
         try
         {
             var zip = In("work", "zip"); var fresh = In("work", "port"); var files = Path.Combine(fresh, "files");
@@ -108,8 +110,11 @@ public class Manager
             if (had != null) Wipe(In("old"));
             if (play) Play(port.id);
         }
-        finally { try { Wipe(work); Finish(); } catch (Exception x) { Log("tidying up is left for the next start: " + x.Message); } }  // a stopped converter can hold its files a moment longer
+        finally { try { Wipe(Temp); Wipe(work); Finish(); } catch (Exception x) { Log("tidying up is left for the next start: " + x.Message); } }  // a stopped converter can hold its files a moment longer
     }
+
+    /// <summary>The converter's temp folder: short, because games have long paths, and ours, so nothing is left behind when it is stopped.</summary>
+    string Temp { get { return Path.Combine(kept, "temp"); } }
 
     static void CopyOver(string a, string b) { Directory.CreateDirectory(Path.GetDirectoryName(b)); File.Copy(a, b, true); }
 
@@ -120,7 +125,8 @@ public class Manager
         var cmd = exe.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase); var last = "";
         var p = new Process { StartInfo = new ProcessStartInfo(cmd ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : exe, cmd ? "/d /c .\\" + pkg.converter : "")
             { WorkingDirectory = dir, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 } };
-        p.StartInfo.EnvironmentVariables["PORT_STEP"] = step;
+        p.StartInfo.EnvironmentVariables["PORT_STEP"] = step; p.StartInfo.EnvironmentVariables["PORT_CODEWALKER"] = Library;
+        Directory.CreateDirectory(Temp); p.StartInfo.EnvironmentVariables["TEMP"] = p.StartInfo.EnvironmentVariables["TMP"] = Temp;
         foreach (var g in give) p.StartInfo.EnvironmentVariables[g.Key] = g.Value ?? "";
         DataReceivedEventHandler heard = (o, e) => { if (string.IsNullOrWhiteSpace(e.Data)) return; last = e.Data.Trim(); Log(last); Say(last); };
         p.OutputDataReceived += heard; p.ErrorDataReceived += heard;
@@ -226,6 +232,7 @@ public class Manager
     }
     static void Wipe(string dir)
     {
+        dir = @"\\?\" + Path.GetFullPath(dir);  // so that paths may be longer than 260 characters
         if (!Directory.Exists(dir)) return;
         foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) if ((File.GetAttributes(f) & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, FileAttributes.Normal);
         Directory.Delete(dir, true);

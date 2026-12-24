@@ -15,7 +15,7 @@ public class Game { public string name = "", file = ""; }
 
 public class Port
 {
-    public string id = "", name = "", text = "", picture = "", version = "", nexus = "", pack = "";
+    public string id = "", name = "", text = "", picture = "", version = "", page = "", pack = "";
     public Game game = new Game();
     public string[] files = { }, settings = { }, written = { };
     public Dictionary<string, int> limits = new Dictionary<string, int>();
@@ -25,7 +25,8 @@ public class Port
 
 public class Catalogue
 {
-    public const string Nexus = "https://www.nexusmods.com/";
+    /// <summary>Links lead to Nexus or to our own GitHub, nowhere else.</summary>
+    public static bool Ours(string page) { return page.StartsWith("https://www.nexusmods.com/") || page.StartsWith("https://github.com/GameMashUpMods/"); }
     public About manager = new About(); public string updates = ""; public Port[] ports = { };
 
     public static Catalogue Read(string file)
@@ -34,13 +35,13 @@ public class Catalogue
         try { c = Json.Read<Catalogue>(file); }
         catch (Exception x) { throw new Refused("ports.json cannot be read: " + x.Message); }
         if (c.updates != "" && !c.updates.StartsWith("https://")) throw new Refused("ports.json: the address for updates must begin with https://");
-        if (c.manager.nexus != "" && !c.manager.nexus.StartsWith(Nexus)) throw new Refused("ports.json: the page of the manager is not on nexusmods.com");
+        if (c.manager.page != "" && !Ours(c.manager.page)) throw new Refused("ports.json: the page of the manager is not on nexusmods.com or our GitHub");
         var all = c.ports; foreach (var p in all)
         {
             if (!Regex.IsMatch(p.id, @"^[a-z0-9_]+$") || all.Count(q => q.id == p.id) > 1) throw new Refused("ports.json: each port needs its own id of small letters and digits, not \"" + p.id + "\"");
             if (p.files.Length == 0) throw new Refused("ports.json: " + p.id + " lists no files");
             if (!Regex.IsMatch(p.pack, @"^[a-z0-9_]*$")) throw new Refused("ports.json: " + p.id + " has a wrong pack name");
-            if (p.nexus != "" && !p.nexus.StartsWith(Nexus)) throw new Refused("ports.json: the page of " + p.id + " is not on nexusmods.com");
+            if (p.page != "" && !Ours(p.page)) throw new Refused("ports.json: the page of " + p.id + " is not on nexusmods.com or our GitHub");
             foreach (var f in p.All)
             {
                 Names.Check(f.TrimEnd('/').Replace('*', 'x'));

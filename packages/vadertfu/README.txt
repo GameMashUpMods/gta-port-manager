@@ -1,0 +1,105 @@
+DARTH VADER - THE FORCE UNLEASHED for GTA V (Story Mode)                                   version 1.0.1
+==========================================================================================================
+
+Play as Darth Vader from Star Wars: The Force Unleashed in GTA V Story Mode: Force Grip, Force Push, Force
+Repulse, Force Choke, saber combos, saber throw, Force Crush, The Force Unleashed's HUD and sounds.
+
+THIS DOWNLOAD CONTAINS NO GAME FILES. Vader is built on your PC from YOUR OWN copy of Star Wars: The Force
+Unleashed. You need legitimate copies of both games.
+
+
+INSTALL
+-------
+This port is installed with the Port Manager: https://github.com/GameMashUpMods/gta-port-manager
+1. Leave this zip in your Downloads folder, as it is. Do not unzip it.
+2. Start the Port Manager. It shows what is still missing and where to get it.
+3. Click "Install". The conversion takes a few minutes.
+4. Click "Play this one", then start GTA V in Story Mode with BattlEye off (Rockstar's own
+   option for story mode: -nobattleye).
+5. Press F9 for the Vader menu and switch Vader on. The Controls page lists every move.
+
+To take Vader out again: "Switch off" or "Uninstall" in the Port Manager.
+If you used the old installer (version 1.0.0): uninstall with it first.
+
+
+REQUIREMENTS
+------------
+* Your own copy of Star Wars: The Force Unleashed - Ultimate Sith Edition (PC). Built and tested with the
+  Steam version.
+* GTA V Legacy. GTA V Enhanced is NOT supported.
+* Script Hook V with its dinput8.dll: dev-c.com/gtav/scripthookv
+* OpenIV with "OpenIV.asi" installed (Tools > ASI Manager): openiv.com
+* CodeWalker.Core 1.0.3, a library by dexyfex: the Port Manager has the link to it on nuget.org.
+* Windows 10/11 64-bit, about 3 GB of free temporary space.
+
+
+CONTROLS (keyboard + mouse)
+---------------------------
+F9                  VaderTFU menu (Num 8/2 up/down, Enter or Num 6 select, Num 4 back; keys can be changed)
+LMB                 Saber attack (A, AA, AAA); LMB (LMB) then E = saber + push combos
+Hold RMB            Force Grip: aim, then release to throw. While gripping: mouse = up/down/left/right,
+                    W/S = in/out, A/D = left/right, LMB = grip + saber throw combo
+RMB held + Q        Force Crush a gripped vehicle
+E (hold)            Force Push (hold for Wave)
+R + E               Force Repulse (hold E: charged)
+Q                   Force Choke (works at range)
+R + LMB             Saber throw (keep holding: charged impale)
+R (hold)            Block (deflects blaster fire)
+Space               Jump / Force jump (in the air)
+Space, Space        Force jump near a wall (within 16 m): vault up onto its top, any height
+                    Force jump off a roof: flip down onto the ground below
+LMB in a jump       Saber plunge: Vader dives down and drives the saber into the ground (launches all
+                    around him)
+Left Shift          Dash (tap again to chain)
+Left Shift in air   Air dash, twice per jump (Space / LMB out of it: Force jump / saber plunge)
+LMB while dashing   Dash attack (a lunging slash; LMB again chains into the saber combo)
+Left Ctrl           Lock-on toggle           C    Center camera
+
+
+GOOD TO KNOW
+------------
+* Story Mode only. Never go into GTA Online with it: press "Switch off" in the Port Manager first.
+* After a GTA update, Script Hook V stops working until its author updates it. Wait for that update.
+* Your Force Unleashed folder is only read. GTA's own files are never changed.
+* If Vader dies or gets busted, GTA's normal hospital / police station respawn plays (Story Mode needs
+  Michael, Franklin or Trevor for that, so the mod hands your character back during the black screen),
+  and Vader comes back by himself a few seconds after you respawn.
+* F9 menu > Invincible Vader: Vader takes no damage while he is on (off by default).
+* F9 menu > Vader taunts: Vader speaks lines from The Force Unleashed when he chokes, impales or cuts someone down and
+  on his big Force powers, picked at random so they don't repeat (on by default).
+* F9 menu > Imperial March on switch-on: TFU's Imperial March plays once each time you switch Vader on (it doesn't
+  loop; switching him off fades it out). On by default. F9 menu > Loop the Imperial March: it plays over and over
+  while Vader is on instead (off by default).
+* An enemy impaled by the charged saber throw writhes on the ground for 5-10 seconds before going still.
+* Jumping or walking off a high place: Vader falls with TFU's fall pose (steer with WASD, Space for a Force jump, LMB
+  for the saber plunge) and takes no fall damage. From 6 m or more he lands hard and sends out a Force shockwave
+  that knocks people over and shoves cars.
+* Force Push and the held Wave go where Vader is facing; a locked target is only aimed at while it's in front of him.
+* Settings live in GTA V\VaderTFU.ini: PushStrength (cars / objects hit by Force Push, default 4) and
+  WaveStrength (extra for the held push, default 1.5), SoftLockRange (how far Vader picks targets, default 35 m),
+  AirLockRange (helicopters and planes, default 100 m), GripVehicleSpeed (how fast a gripped vehicle moves, 1.5),
+  ThrowStrength, reticle, voices, camera ...
+* Known issues: the cape has no cloth physics.
+* Bug reports: please attach GTA V\VaderTFU.log and %LOCALAPPDATA%\Port Manager\log.txt.
+
+
+WHAT IS IN THIS ZIP
+-------------------
+* gta\VaderTFU.asi             the mod itself
+* converter\convert.py, tools  the converters, as plain text you can read. They never go online
+* converter\cwtool             our small tool for GTA's files, with its source (Program.cs)
+* converter\python             Python 3.12 from python.org with numpy and Pillow, unchanged apart from left-out parts
+* converter\texconv            Microsoft's texture converter (DirectXTex)
+
+
+CREDITS
+-------
+* LucasArts and Krome Studios: Star Wars: The Force Unleashed. Rockstar Games: Grand Theft Auto V.
+* Alexander Blade: Script Hook V. The OpenIV team: OpenIV.
+* dexyfex: CodeWalker, with parts by Neodymium. It is not in this zip. Its package on nuget.org was made by Ancapo.
+* Microsoft: DirectXTex. Python Software Foundation: Python. The numpy, Pillow and SharpDX authors.
+  Their licences are in LICENSES.
+* Made with Claude (Anthropic) as an AI coding assistant.
+
+Free fan project. Not connected with or endorsed by Lucasfilm, Disney, LucasArts, Aspyr, Rockstar Games or Take-Two.
+Star Wars is a trademark of Lucasfilm Ltd.

@@ -3,7 +3,7 @@
 A small Windows program for our GTA V story mode ports. It shows every port, says what is still missing, and installs, switches and
 uninstalls them. Several ports can be installed. Only one is in the game at a time.
 
-**Status:** first version, not released yet. There are no ports for it to install yet.
+**[Download](https://github.com/GameMashUpMods/gta-port-manager/releases)** the program and the ports. Darth Vader (The Force Unleashed) is ready. Batman: Arkham Knight Madness follows.
 
 **Story mode only. Never go into GTA Online while a port is active. Press "Switch off" first.**
 
@@ -16,13 +16,15 @@ It holds no files of any game. Each port builds its files on your PC from your o
 - GTA V **Legacy** on Windows 10 or 11. GTA V Enhanced does not work.
 - [Script Hook V](http://www.dev-c.com/gtav/scripthookv/) with its `dinput8.dll`, and [OpenIV](https://openiv.com/) with OpenIV.asi. The program shows
   which of them is missing.
+- [CodeWalker.Core 1.0.3](https://www.nuget.org/packages/CodeWalker.Core/1.0.3), a library by dexyfex that reads and writes GTA's files. Click "Download
+  package" and leave the file in your Downloads folder. It is not ours to pass on, so it is not in the zips.
 - For each port your own copy of the other game: Batman: Arkham Knight, or Star Wars: The Force Unleashed.
 
 ## Use
 
-1. Unzip the folder anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.1.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Get what is marked with ✗. The links open the makers' own pages.
-3. Download a port from its Nexus page. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
+3. Download a port, for example `VaderTFU_1.0.1.zip`. Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
 
@@ -58,7 +60,7 @@ limits are in there. Switching takes the old ones out first.
 ## Updates
 
 At the start and every hour while it is open, the program reads one small text file on the internet. It then shows its own version, the newest one and
-what is new, and says at a port when a newer version of it is out. The button opens the Nexus page.
+what is new, and says at a port when a newer version of it is out. The button opens the download page.
 
 It downloads and replaces nothing by itself, and sends nothing about you. (Like every website, GitHub sees that somebody asked for the file.) Without a connection it only says so in the bottom line.
 

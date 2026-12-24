@@ -2,7 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -42,6 +44,35 @@ public static class Finder
         var d = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders", "{374DE290-123F-4565-9164-39C4925E467B}", null) as string;
         return d ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     }
+}
+
+/// <summary>CodeWalker.Core, the library the converters read and write GTA's files with. It is not ours to pass on, so the player downloads it like Script Hook V.
+/// The program only looks for the downloaded package in the Downloads folder, and takes no other version than the tested one.</summary>
+public static class CodeWalker
+{
+    public const string Page = "https://www.nuget.org/api/v2/package/CodeWalker.Core/1.0.3";
+    public static string Sha = "80404bb376be56633f4c72e210d8d2c7bc448b7e8ef62f2c6f2361ad04c1037c";  // of the dll in it; the tests put in another one
+
+    /// <summary>The dll in the program's own folder, taken out of the package if it is not there yet; null when the player still has to get it.</summary>
+    public static string Find(string downloads, string kept)
+    {
+        var dll = Path.Combine(kept, "CodeWalker.Core.dll"); if (File.Exists(dll) && Fits(File.ReadAllBytes(dll))) return dll;
+        if (!Directory.Exists(downloads)) return null;
+        foreach (var f in new DirectoryInfo(downloads).GetFiles("codewalker.core*").Where(f => f.Length < 16 << 20))
+            try
+            {
+                using (var z = ZipFile.OpenRead(f.FullName))
+                {
+                    var e = z.GetEntry("lib/netstandard2.0/CodeWalker.Core.dll"); if (e == null || e.Length > 16 << 20) continue;
+                    var m = new MemoryStream(); using (var s = e.Open()) s.CopyTo(m); if (!Fits(m.ToArray())) continue;
+                    Directory.CreateDirectory(kept); File.WriteAllBytes(dll, m.ToArray()); return dll;
+                }
+            }
+            catch (InvalidDataException) { }  // still downloading, or something else with that name
+            catch (IOException) { }
+        return null;
+    }
+    static bool Fits(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant() == Sha; }
 }
 
 /// <summary>Watches the Downloads folder. A zip is opened once; after that only its size and time are looked at.</summary>

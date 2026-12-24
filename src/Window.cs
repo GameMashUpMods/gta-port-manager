@@ -17,7 +17,7 @@ public class Window : Form
         Green = Color.FromArgb(112, 214, 138), Red = Color.FromArgb(255, 138, 128), Link = Color.FromArgb(140, 186, 255), Amber = Color.FromArgb(255, 208, 120);
     const string HookPage = "http://www.dev-c.com/gtav/scripthookv/", OpenIvPage = "https://openiv.com/";
 
-    readonly Catalogue book; readonly Port[] ports; readonly string kept, updates; Catalogue online; DateTime asked; bool asking; string heard = "not looked for updates yet"; readonly Zips zips; readonly Folders folders; List<string> games; Manager manager; bool busy; string shown;
+    readonly Catalogue book; readonly Port[] ports; readonly string kept, updates, downloads; Catalogue online; DateTime asked; bool asking; string heard = "not looked for updates yet"; readonly Zips zips; readonly Folders folders; List<string> games; Manager manager; bool busy; string shown;
     readonly FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12, 4, 12, 4) };
     readonly Label where = new Label { AutoSize = true, ForeColor = Text2, Margin = new Padding(0, 7, 12, 0) }, say = new Label { AutoSize = true, ForeColor = Text1, Margin = new Padding(0, 7, 12, 0) };
     readonly ProgressBar bar = new ProgressBar { Style = ProgressBarStyle.Marquee, Width = 150, Height = 14, Margin = new Padding(0, 9, 12, 0), Visible = false };
@@ -27,7 +27,7 @@ public class Window : Form
 
     public Window(string gta, string downloads, string kept, string updates)
     {
-        this.kept = kept; book = Catalogue.Read(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ports.json")); ports = book.ports; this.updates = updates ?? book.updates; zips = new Zips(downloads);
+        this.kept = kept; this.downloads = downloads; book = Catalogue.Read(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ports.json")); ports = book.ports; this.updates = updates ?? book.updates; zips = new Zips(downloads);
         folders = File.Exists(FoldersFile) ? Json.Read<Folders>(FoldersFile) : new Folders(); games = Finder.Games(); if (gta != null) folders.gta = gta;
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96); Font = new Font("Segoe UI", 9.5f); BackColor = Back; ForeColor = Text1;
         Text = "Port Manager for GTA V story mode"; ClientSize = new Size(980, 640); MinimumSize = new Size(820, 420); StartPosition = FormStartPosition.CenterScreen; AllowDrop = true;
@@ -77,7 +77,7 @@ public class Window : Form
         foreach (var f in files)
         {
             var p = Package.Peek(f);
-            if (p == null || ports.All(q => q.id != p.id)) MessageBox.Show(this, Path.GetFileName(f) + " is not a package of one of these ports. Drop the zip exactly as it came from the port's Nexus page.", Text);
+            if (p == null || ports.All(q => q.id != p.id)) MessageBox.Show(this, Path.GetFileName(f) + " is not a package of one of these ports. Drop the zip exactly as it came from the port's own page.", Text);
             else zips.Add(f);
         }
         Reload(false);
@@ -95,7 +95,8 @@ public class Window : Form
         {
             var rows = ports.Select(p => new { p, zip = zips.Newest(p.id), guest = Guest(p), here = manager == null ? null : manager.Get(p.id), active = manager != null && manager.Active == p.id, foreign = manager != null && manager.Foreign(p), latest = online == null ? null : online.ports.FirstOrDefault(o => o.id == p.id) }).ToList();
             Func<string, bool> has = f => manager != null && File.Exists(Path.Combine(folders.gta, f)); bool hook = has("ScriptHookV.dll") && has("dinput8.dll"), iv = has("OpenIV.asi");
-            var now = string.Join("|", rows.Select(r => r.p.id + (r.zip == null ? "" : r.zip.zip + r.zip.version) + r.guest + (r.here == null ? "" : r.here.version) + r.active + r.foreign + (r.latest == null ? "" : r.latest.version + r.latest.nexus))) + hook + iv + folders.gta;
+            var library = CodeWalker.Find(downloads, kept); if (manager != null) manager.Library = library ?? "";
+            var now = string.Join("|", rows.Select(r => r.p.id + (r.zip == null ? "" : r.zip.zip + r.zip.version) + r.guest + (r.here == null ? "" : r.here.version) + r.active + r.foreign + (r.latest == null ? "" : r.latest.version + r.latest.page))) + hook + iv + (library != null) + folders.gta;
             if (now == shown && !always) return;
             shown = now; list.SuspendLayout(); foreach (var c in list.Controls.Cast<Control>().ToList()) c.Dispose();
             foreach (var r in rows)
@@ -105,6 +106,7 @@ public class Window : Form
                     new Need { ok = manager != null, name = "GTA V Legacy", note = "choose its folder above" },
                     new Need { ok = hook, name = "Script Hook V", note = "get it, with its dinput8.dll", page = HookPage },
                     new Need { ok = iv, name = "OpenIV.asi", note = "get OpenIV, then Tools > ASI Manager", page = OpenIvPage },
+                    new Need { ok = library != null, name = "CodeWalker.Core", note = "download it, and leave it in your Downloads folder", page = CodeWalker.Page },
                     new Need { ok = r.guest != null, name = "Your own " + p.game.name, note = "choose its folder", pick = () => PickGuest(p) } }));
             }
             Fit(); list.ResumeLayout();
@@ -132,11 +134,11 @@ public class Window : Form
         else if (foreign) { state = "Already in the GTA folder, but not put there by this program. Remove it with its own uninstaller first."; colour = Red; }
         else if (here != null) { state = "Installed  ·  version " + here.version + ", not in the game at the moment"; colour = Link; }
         else if (zip != null) { state = "Downloaded  ·  version " + zip.version + "  ·  " + Path.GetFileName(zip.zip); colour = Link; }
-        else state = p.nexus == "" ? "Mod not installed. Not published on Nexus yet." : "Mod not installed: download the mod from Nexus at";
-        var known = here == null ? "" : newer ? zip.version : here.version; var outNow = here != null && latest != null && Zips.Compare(latest.version, known) > 0; var page = latest != null && latest.nexus != "" ? latest.nexus : p.nexus;
+        else state = p.page == "" ? "Mod not installed. Not published yet." : "Mod not installed: download the mod at";
+        var known = here == null ? "" : newer ? zip.version : here.version; var outNow = here != null && latest != null && Zips.Compare(latest.version, known) > 0; var page = latest != null && latest.page != "" ? latest.page : p.page;
         if (newer) state += "  ·  version " + zip.version + " is downloaded";
         mid.Controls.Add(new Label { Text = state, ForeColor = colour, AutoSize = true, Margin = new Padding(0, 2, 0, 4), UseMnemonic = false, Tag = "wrap" });
-        if (here == null && zip == null && p.nexus != "") mid.Controls.Add(MakeLink(p.nexus, () => Browse(p.nexus)));
+        if (here == null && zip == null && p.page != "") mid.Controls.Add(MakeLink(p.page, () => Browse(p.page)));
         if (outNow) mid.Controls.Add(new Label { Text = "Update: version " + latest.version + " is out, you have " + here.version + ".", ForeColor = Amber, AutoSize = true, Margin = new Padding(0, 0, 0, 4), UseMnemonic = false, Tag = "wrap" });
         mid.Controls.Add(new Label { Text = p.text, ForeColor = Text2, AutoSize = true, Margin = new Padding(0, 0, 0, 6), UseMnemonic = false, Tag = "wrap" });
         foreach (var n in needs)
@@ -151,10 +153,10 @@ public class Window : Form
         var right = Stack(); right.Margin = new Padding(10, 0, 0, 0); row.Controls.Add(right, 2, 0);
         Action install = () =>
         {
-            if (MessageBox.Show(this, "Install " + p.name + " " + zip.version + " from this file?\n\n" + zip.zip + "\n\nGo on only if you downloaded it from the port's own Nexus page: a mod is a program that runs on your PC.", Text, MessageBoxButtons.OKCancel) == DialogResult.OK)
+            if (MessageBox.Show(this, "Install " + p.name + " " + zip.version + " from this file?\n\n" + zip.zip + "\n\nGo on only if you downloaded it from the port's own page: a mod is a program that runs on your PC.", Text, MessageBoxButtons.OKCancel) == DialogResult.OK)
                 Do(p.name + " " + zip.version + " is installed.", m => m.Install(zip, p, guest), true);
         };
-        if (here == null && zip == null) right.Controls.Add(MakeButton(p.nexus == "" ? "Not published yet" : "Open the Nexus page", true, () => Browse(p.nexus), p.nexus != ""));
+        if (here == null && zip == null) right.Controls.Add(MakeButton(p.page == "" ? "Not published yet" : "Open the download page", true, () => Browse(p.page), p.page != ""));
         if (here == null && zip != null) right.Controls.Add(MakeButton("Install", true, install, ready && !foreign));
         if (here != null && !active) right.Controls.Add(MakeButton("Play this one", true, () => Do(p.name + " is in the game now. Start GTA V in story mode.", m => m.Play(p.id)), ready));
         if (active) right.Controls.Add(MakeButton("Switch off", false, () => Do("No port is active. GTA V is as it was.", m => m.SwitchOff())));
@@ -216,7 +218,7 @@ public class Window : Form
         news.Visible = old; if (!old) return;
         news.Controls.Add(new Label { Text = "Port Manager " + latest.version + " is out. You have " + Updates.Mine + ".", Font = new Font("Segoe UI Semibold", 11f), AutoSize = true, Margin = new Padding(0, 0, 0, 2) });
         foreach (var n in latest.news) news.Controls.Add(new Label { Text = "•  " + n, AutoSize = true, MaximumSize = new Size(Px(780), 0), Margin = new Padding(0, 0, 0, 2), UseMnemonic = false });
-        var page = latest.nexus != "" ? latest.nexus : book.manager.nexus; if (page != "") { var b = MakeButton("Open its Nexus page", true, () => Browse(page)); b.Margin = new Padding(0, 6, 0, 0); news.Controls.Add(b); }
+        var page = latest.page != "" ? latest.page : book.manager.page; if (page != "") { var b = MakeButton("Open the download page", true, () => Browse(page)); b.Margin = new Padding(0, 6, 0, 0); news.Controls.Add(b); }
     }
 
     // ------------------------------------------------------------------------------------------------------------- work

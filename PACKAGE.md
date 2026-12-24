@@ -23,6 +23,7 @@ README.txt, LICENSES\, source ...    allowed, not installed
 - What ends up in `gta\` and what the converter makes must be on the port's `files` or `settings` list in `ports.json`. One file too many and nothing
   is installed. Every entry of `files` must have at least one file, or the package counts as not complete.
 - Never put files of any game into the zip, nor Script Hook V, OpenIV or `CodeWalker.Core.dll`.
+- Nothing in the zip goes online. What the converter needs is in the zip, or the player gets it before.
 - Never put in an `update.rpf`, a `dlclist.xml` or a `gameconfig.xml`. The manager makes those changes, from `pack` and `limits` in `ports.json`.
 - No packed .exe (PyInstaller and the like): virus scanners often take them for something bad.
 
@@ -35,10 +36,13 @@ It gets everything through environment variables, and is started in its own fold
 | `build` | at every install and update | read the other game in `PORT_GAME` (and GTA in `PORT_GTA` if needed), write the finished files to `PORT_OUT`, laid out like the GTA folder |
 | `open` | only if `mods\update\update.rpf` is missing or encrypted | `PORT_FILE` is a copy of `update.rpf`. Make it an unencrypted archive in which `common/data/dlclist.xml` and `common/data/gameconfig.xml` are not encrypted either. Change nothing else |
 
+In both steps `PORT_CODEWALKER` is the player's own `CodeWalker.Core.dll`, version 1.0.3. `packages/cwtool` uses it.
+
 - **Never write to `PORT_GTA` or `PORT_GAME`.** Temporary files go to the temp folder or its own folder.
 - End with 0 if all went well, with another number if not. The last line it prints is then shown to the player, so make it a plain sentence.
 - Every line it prints is shown in the window while it works (UTF-8). Print one now and then.
 - Never wait for a key. It can be stopped at any time.
 
-For `open`, `cwtool` can take both files out (`rpfget`) and put the same files in again (`rpfput`).
-The manager checks the result and installs nothing if it cannot read it.
+For `open` there is `cwtool open <PORT_GTA> <PORT_FILE>`. The manager checks the result and installs nothing if it cannot read it.
+
+`packages/vadertfu` is a finished example: `make.py` makes the zip, `convert.py` is the converter.
