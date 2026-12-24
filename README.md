@@ -3,9 +3,18 @@
 A small Windows program for our GTA V story mode ports. It shows every port, says what is still missing, and installs, switches and
 uninstalls them. Several ports can be installed. Only one is in the game at a time.
 
+**Status:** first version, not released yet. There are no ports for it to install yet.
+
 **Story mode only. Never go into GTA Online while a port is active. Press "Switch off" first.**
 
 It holds no files of any game. Each port builds its files on your PC from your own copy of the other game.
+
+## What you need
+
+- GTA V **Legacy** on Windows 10 or 11. GTA V Enhanced does not work.
+- [Script Hook V](http://www.dev-c.com/gtav/scripthookv/) with its `dinput8.dll`, and [OpenIV](https://openiv.com/) with OpenIV.asi. The program shows
+  which of them is missing.
+- For each port your own copy of the other game: Batman: Arkham Knight, or Star Wars: The Force Unleashed.
 
 ## Use
 
@@ -49,69 +58,18 @@ limits are in there. Switching takes the old ones out first.
 At the start and every hour while it is open, the program reads one small text file on the internet. It then shows its own version, the newest one and
 what is new, and says at a port when a newer version of it is out. The button opens the Nexus page.
 
-It downloads and replaces nothing by itself, and sends nothing about the player. (Like every website, the place that holds the file sees that
-somebody asked.) Without a connection it only says so in the bottom line.
+It downloads and replaces nothing by itself, and sends nothing about you. (Like every website, GitHub sees that somebody asked for the file.) Without a connection it only says so in the bottom line.
 
-The online file is simply the newest `ports.json`, on GitHub. Its address is `updates` in the `ports.json` that players get.
+The file is [ports.json](ports.json) on this page.
 
-### Publish an update, in this order
+## Build it yourself
 
-1. New version of the program: raise `Version` in `src\About.cs` and `manager` > `version` in `ports.json` (a test compares them), and write what is new in
-   `news`, one short line each.
-   Only a port is new: raise that port's `version` in `ports.json`. The program itself needs no new version.
-2. Run `test\run.cmd` and `build.cmd`.
-3. Upload to Nexus, and wait until the file can really be downloaded.
-4. Only then replace the online file. This is the moment players get the message.
+The program is small and not packed. `build.cmd` makes the same `PortManager.exe` from this source with the C# compiler that is part of Windows; nothing
+has to be installed. `test\run.cmd` runs the tests on a made-up GTA folder. `test\demo.cmd` opens the window on a pretend GTA folder, to look
+around without touching your game.
 
-### The online home: GitHub
+[PACKAGE.md](PACKAGE.md) describes what is inside a port's zip.
 
-It is the repository `gta-port-manager` of the account `GameMashUpMods`, branch `main`:
-<https://github.com/GameMashUpMods/gta-port-manager>. It holds everything here except `bin`, which is made from the rest. Never put files of a game
-there, and no port's zip.
+## Note
 
-"Replace the online file" means: open `ports.json` there, press the pencil, change it, "Commit changes". Players see it after a few minutes.
-`bin\Tests.exe ask <address>` says whether the online file works. Never rename the account, the repository or the branch: programs that are already
-out look at the old address.
-
-### Try the message
-
-`test\demo.cmd` uses the pretend online file `bin\demo\online.json`. While the window is open, change `0.1` in it to `0.2`, save, and press "Check now".
-
-## Add a port
-
-1. Add one entry to `ports.json` and one picture (480 x 270) to `pictures`.
-2. Make its zip as [PACKAGE.md](PACKAGE.md) says.
-3. Publish a new version of the manager: players get a new port only with a new manager, never from the online file.
-
-| Field | Meaning |
-|---|---|
-| `id` | short name, small letters and digits. The same as in the zip |
-| `name`, `text`, `picture` | for the window |
-| `version` | the newest version on Nexus. In the online file it makes players of an older one get the message |
-| `nexus` | the page, `https://www.nexusmods.com/...`. Leave `""` until it exists: the window then says "Not published yet" |
-| `game` | the other game's name, and one file that proves it is that game, seen from its folder |
-| `files` | everything the port puts into the GTA folder. `*` is for part of a file name, `Folder/` means all in it |
-| `settings` | the player's settings files. They survive switching, updating and uninstalling |
-| `written` | logs and the like the port writes while playing |
-| `pack` | the name of its folder in `dlcpacks`, `""` if it has none |
-| `limits` | the least it needs in `gameconfig.xml`. Higher numbers stay |
-
-## Build and test
-
-```
-build.cmd        makes bin\PortManager.exe with the C# compiler that is part of Windows
-test\run.cmd     all tests, on a made-up GTA folder
-test\demo.cmd    opens the window on a pretend GTA folder, to click around safely
-```
-
-The tests also end the program at every single point of installing, playing, switching off and uninstalling, and check that all comes back.
-
-For Nexus: `PortManager.exe`, `ports.json` and `pictures` from `bin`, plus `README.md`, `PACKAGE.md`, `build.cmd`, `src` and `test`. No packed
-.exe, nothing hidden: anyone can build the same program from the source.
-
-## Not checked
-
-- A real GTA V. All tests ran on pretend folders. A changed test archive was read correctly by `cwtool`, the tool both ports use.
-- A real port package. The Batman and Vader packages do not have this layout yet.
-- The update check against a real address on the internet. It was tested with a small web server on the same PC.
-- Steam and Rockstar copies of GTA V, and another PC.
+Unofficial fan project, free, not connected with or endorsed by Rockstar Games, Take-Two, Warner Bros., DC, Lucasfilm or Disney.

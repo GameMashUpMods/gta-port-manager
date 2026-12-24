@@ -40,5 +40,5 @@ It gets everything through environment variables, and is started in its own fold
 - Every line it prints is shown in the window while it works (UTF-8). Print one now and then.
 - Never wait for a key. It can be stopped at any time.
 
-For `open`, `cwtool` can take both files out (`rpfget`) and put the same files in again (`rpfput`). Not checked yet on GTA's own, still encrypted
-archive. The manager checks the result and installs nothing if it cannot read it.
+For `open`, `cwtool` can take both files out (`rpfget`) and put the same files in again (`rpfput`).
+The manager checks the result and installs nothing if it cannot read it.
