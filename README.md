@@ -9,6 +9,8 @@ uninstalls them. Several ports can be installed. Only one is in the game at a ti
 
 It holds no files of any game. Each port builds its files on your PC from your own copy of the other game.
 
+![The Port Manager window: Batman is active, Darth Vader is installed](docs/window.png)
+
 ## What you need
 
 - GTA V **Legacy** on Windows 10 or 11. GTA V Enhanced does not work.

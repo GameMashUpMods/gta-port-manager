@@ -56,6 +56,7 @@ public class Window : Form
         manager = null; where.Text = folders.gta == "" ? "GTA V Legacy was not found. Choose the folder that holds GTA5.exe." : "GTA V Legacy:  " + folders.gta;
         if (folders.gta != "")
         {
+            try { Icon = Icon.ExtractAssociatedIcon(Path.Combine(folders.gta, "GTA5.exe")); } catch (Exception) { }  // GTA's own icon, out of the player's copy: we ship none
             try { manager = new Manager(folders.gta, ports, kept); manager.Say = s => BeginInvoke((Action)(() => { if (busy) say.Text = s.Length > 110 ? s.Substring(0, 110) + "…" : s; })); }
             catch (Exception x) { Fault(x); }
             if (manager != null && manager.Interrupted && !manager.Running()) { Do("The last step was cut off. Everything was put back; no port is active.", m => m.Recover()); return; }
