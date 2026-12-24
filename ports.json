@@ -1,5 +1,5 @@
 {
-  "manager": { "version": "0.2", "nexus": "", "news": ["First version, with Batman and Darth Vader."] },
+  "manager": { "version": "0.1", "nexus": "", "news": ["First version, with Batman and Darth Vader."] },
   "updates": "https://raw.githubusercontent.com/GameMashUpMods/gta-port-manager/main/ports.json",
   "ports": [
     {
