@@ -1,0 +1,35 @@
+// Asks one online text file what the newest versions are. It is the ports.json of the newest release, so there is only one file to keep up to date.
+// Only looks: nothing is downloaded or replaced, and nothing about the player is sent. Of the online file only versions, news and Nexus links are used.
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+
+/// <summary>The part of ports.json about the program itself.</summary>
+public class About { public string version = "", nexus = ""; public string[] news = { }; }
+
+public static class Updates
+{
+    public const string Mine = Build.Version;
+    const int Most = 256 * 1024;
+
+    /// <summary>Throws when there is no connection or the answer makes no sense.</summary>
+    public static Catalogue Ask(string address)
+    {
+        var q = WebRequest.Create(address); q.Timeout = 10000; q.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.Reload);
+        var h = q as HttpWebRequest; if (h != null) { h.UserAgent = "PortManager"; h.ReadWriteTimeout = 10000; h.AllowAutoRedirect = false; }
+        using (var a = q.GetResponse()) using (var s = a.GetResponseStream())
+        {
+            if (h != null && ((HttpWebResponse)a).StatusCode != HttpStatusCode.OK) throw new InvalidDataException("the update file has moved");
+            var b = new byte[Most + 1]; int n = 0, k; while (n < b.Length && (k = s.Read(b, n, b.Length - n)) > 0) n += k;
+            if (n > Most) throw new InvalidDataException("the update file is too big");
+            var c = Json.Parse<Catalogue>(Encoding.UTF8.GetString(b, 0, n).TrimStart('\uFEFF')); Version v;
+            if (c.manager == null || !Version.TryParse(c.manager.version, out v) || c.ports == null) throw new InvalidDataException("the update file holds no version");
+            c.manager.nexus = Page(c.manager.nexus); c.manager.news = (c.manager.news ?? new string[0]).Where(t => t != null).Take(8).Select(t => t.Length > 160 ? t.Substring(0, 160) + "…" : t).ToArray();
+            c.ports = c.ports.Where(p => p != null && Version.TryParse(p.version, out v)).ToArray(); foreach (var p in c.ports) p.nexus = Page(p.nexus);
+            return c;
+        }
+    }
+    static string Page(string s) { return s != null && s.StartsWith(Catalogue.Nexus) ? s : ""; }  // a link from the net leads to Nexus or nowhere
+}

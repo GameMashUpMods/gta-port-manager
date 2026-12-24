@@ -1,0 +1,296 @@
+// Tests on a made-up GTA folder. Tests.exe            all of them
+//                                Tests.exe demo                              makes the pretend folder for demo.cmd
+//                                Tests.exe ask <address>                     looks at the real online file once
+//                                Tests.exe archive <copy of an update.rpf>   puts Batman's lines in and takes them out again; for a check with real tools
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+
+static class Tests
+{
+    const string ListXml = "\uFEFF<SMandatoryPacksData>\r\n\t<Paths>\r\n\t\t<Item>platform:/dlcPacks/mpBeach/</Item>\r\n\t\t<Item>dlcpacks:/other/</Item>\r\n\t</Paths>\t\r\n</SMandatoryPacksData>\r\n";
+    const string ConfigXml = "<Item>\r\n<PoolName>MetaDataStore</PoolName>\r\n<PoolSize value=\"3200\"/>\r\n</Item>\r\n<MaxExtraPedModelInfos value=\"440\"/>\r\n";
+    static readonly string Self = Process.GetCurrentProcess().MainModule.FileName;
+    static readonly Port[] Ports = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")).ports;
+    static string box, gta, down, kept, guest;
+    static int count;
+
+    static void True(bool ok, string what) { count++; if (!ok) throw new Exception("FAILED: " + what); }
+    static string Refuses(Action a, string part, string what)
+    {
+        try { a(); } catch (Refused x) { True(x.Message.Contains(part), what + ": said \"" + x.Message + "\""); return x.Message; }
+        throw new Exception("FAILED, was not refused: " + what);
+    }
+    static void Put(string file, string text) { Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text, new UTF8Encoding(false)); }
+    static string G(string rel) { return Path.Combine(gta, rel.Replace('/', '\\')); }
+    static Port P(string id) { return Ports.First(p => p.id == id); }
+    static Manager M() { return new Manager(gta, Ports, kept) { Running = () => false }; }
+
+    /// <summary>every file with its check sum and time, every folder</summary>
+    static string Tree(bool withHome = true)
+    {
+        using (var sha = SHA256.Create())
+            return string.Join("\n", Directory.GetFileSystemEntries(gta, "*", SearchOption.AllDirectories).Where(f => withHome || !f.Contains("_port_manager")).OrderBy(f => f, StringComparer.Ordinal)
+                .Select(f => Names.Rel(gta, f) + (Directory.Exists(f) ? "/" : " " + Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(f))) + " " + File.GetLastWriteTimeUtc(f).Ticks)));
+    }
+
+    /// <summary>a small archive like update.rpf: open, or locked like GTA's own</summary>
+    static byte[] MakeRpf(string list, string config, bool locked)
+    {
+        string[] names = { "", "common", "data", "dlclist.xml", "gameconfig.xml", "zz.bin" }; var n = new MemoryStream(); var at = names.Select(s => { var p = (int)n.Length; var b = Encoding.ASCII.GetBytes(s + "\0"); n.Write(b, 0, b.Length); return p; }).ToArray();
+        while (n.Length % 16 != 0) n.WriteByte(0);
+        var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write(0x52504637); w.Write(6); w.Write((int)n.Length); w.Write(locked ? 0x0FEFFFFF : 0x4E45504F);
+        Action<int, int, int> dir = (i, first, c) => { w.Write(at[i]); w.Write(0x7FFFFF00); w.Write(first); w.Write(c); };
+        dir(0, 1, 1); dir(1, 2, 1); dir(2, 3, 3); var body = new MemoryStream(); long block = 1;
+        foreach (var t in new[] { Tuple.Create(3, Encoding.UTF8.GetBytes(list)), Tuple.Create(4, Encoding.UTF8.GetBytes(config)), Tuple.Create(5, new byte[3000]) })
+        {
+            var z = new MemoryStream(); using (var d = new DeflateStream(z, CompressionLevel.Optimal, true)) d.Write(t.Item2, 0, t.Item2.Length);
+            var here = block + body.Length / 512; w.Write((ushort)at[t.Item1]); foreach (var v in new[] { z.Length, here }) for (int i = 0; i < 3; i++) w.Write((byte)(v >> 8 * i));
+            w.Write(t.Item2.Length); w.Write(0); z.WriteTo(body); body.SetLength((body.Length + 511) / 512 * 512); body.Position = body.Length;
+        }
+        n.WriteTo(m); m.SetLength(512); m.Position = 512; body.WriteTo(m); return m.ToArray();
+    }
+
+    static void Fresh(bool modsArchive = true, string at = null)
+    {
+        box = at ?? Path.Combine(Path.GetTempPath(), "port manager test (x86) & co " + Process.GetCurrentProcess().Id); if (Directory.Exists(box)) Directory.Delete(box, true);
+        gta = Path.Combine(box, "GTA V"); down = Path.Combine(box, "Downloads"); kept = Path.Combine(box, "kept"); guest = Path.Combine(box, "guest");
+        foreach (var f in new[] { "GTA5.exe", "ScriptHookV.dll", "dinput8.dll", "OpenIV.asi", "other.asi", "update/x64/keep.rpf" }) Put(G(f), "stock " + f);
+        File.WriteAllBytes(G("update/update.rpf"), MakeRpf(ListXml, ConfigXml, true)); Directory.CreateDirectory(G("scripts/empty"));
+        if (modsArchive) { Directory.CreateDirectory(G("mods/update")); File.WriteAllBytes(G("mods/update/update.rpf"), MakeRpf(ListXml, ConfigXml, false)); File.SetLastWriteTimeUtc(G("mods/update/update.rpf"), new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)); }
+        Directory.CreateDirectory(down); Put(Path.Combine(guest, "model.txt"), "the player's own model");
+        File.WriteAllBytes(Path.Combine(guest, "open.rpf"), MakeRpf(ListXml, ConfigXml, false));  // what the pretend converter makes of the locked archive
+    }
+
+    static string Zip(string name, params string[] files)  // "name=text"
+    {
+        var f = Path.Combine(down, name); File.Delete(f);
+        using (var z = ZipFile.Open(f, ZipArchiveMode.Create)) foreach (var s in files) using (var w = new StreamWriter(z.CreateEntry(s.Substring(0, s.IndexOf('='))).Open())) w.Write(s.Substring(s.IndexOf('=') + 1));
+        return f;
+    }
+    static string BatZip(string version = "1.0", string ini = "AKMash.ini=default", string extra = "")
+    {
+        return Zip("Batman 12 " + version + ".zip", "port.json={\"id\":\"akmash\",\"version\":\"" + version + "\",\"converter\":\"convert.cmd\"}", "gta/AKMash.asi=plugin " + version, "gta/" + ini, "README.txt=hello",
+            "converter/convert.cmd=@echo off\r\nif %PORT_STEP%==open copy /y \"%PORT_GTA%\\..\\guest\\open.rpf\" \"%PORT_FILE%\" >nul & exit /b 0\r\necho reading %PORT_GAME%\r\ncopy \"%PORT_GAME%\\model.txt\" \"%PORT_OUT%\\AKMashCombat.bin\" >nul\r\nmkdir \"%PORT_OUT%\\mods\\update\\x64\\dlcpacks\\akmash\"\r\necho pack> \"%PORT_OUT%\\mods\\update\\x64\\dlcpacks\\akmash\\dlc.rpf\"\r\n" + extra);
+    }
+    static string VadZip()
+    {
+        return Zip("Vader.zip", "port.json={\"id\":\"vadertfu\",\"version\":\"1.1.0\"}", "gta/VaderTFU.asi=vader", "gta/VaderTFU/audio/a.wav=sound", "gta/VaderTFU/data/t.bin=table", "gta/mods/update/x64/dlcpacks/vadertfu/dlc.rpf=vader pack");
+    }
+    static void Install(string id) { M().Install(new Zips(down).Newest(id), P(id), guest); }
+    static string List() { using (var r = new Rpf(G("mods/update/update.rpf"), false)) return r.Read(Rpf.List); }
+    static string Config() { using (var r = new Rpf(G("mods/update/update.rpf"), false)) return r.Read(Rpf.Config); }
+
+    // ------------------------------------------------------------------------------------------------------------------
+
+    static void DownloadSeen()
+    {
+        Fresh(); var z = new Zips(down); True(z.Newest("akmash") == null, "an empty Downloads folder");
+        Zip("holiday.zip", "photo.jpg=x"); File.WriteAllText(Path.Combine(down, "half.zip"), "PK half a download"); BatZip("0.9"); BatZip("0.10"); VadZip();
+        True(z.Newest("akmash").version == "0.10" && z.Newest("vadertfu").version == "1.1.0", "the newest zip of each port");
+        var other = Path.Combine(box, "dropped.zip"); File.Move(BatZip("2.0"), other); True(z.Newest("akmash").version == "0.10", "gone from Downloads"); z.Add(other); True(z.Newest("akmash").zip == other, "a dropped zip");
+    }
+
+    static void SwitchAndUninstall()
+    {
+        Fresh(); var before = Tree(); BatZip(); VadZip();
+        Install("akmash"); True(Tree(false) == before && M().Active == null && M().Get("akmash").version == "1.0", "installing puts nothing into the game");
+        Install("vadertfu"); M().Play("akmash");
+        True(M().Active == "akmash" && File.ReadAllText(G("AKMashCombat.bin")) == "the player's own model" && File.Exists(G("mods/update/x64/dlcpacks/akmash/dlc.rpf")), "Batman is in");
+        True(List().Contains("\t\t<Item>dlcpacks:/akmash/</Item>\r\n\t</Paths>") && Texts.Get(Config(), "MetaDataStore") == 3600 && Texts.Get(Config(), "MaxExtraPedModelInfos") == 560, "Batman's lines are in");
+        True(File.ReadAllBytes(G("_port_manager/backup/update.rpf")).SequenceEqual(MakeRpf(ListXml, ConfigXml, false)), "a whole copy was made first");
+        Put(G("AKMash.ini"), "my own choices"); Put(G("AKMash.log"), "log");
+
+        M().Play("vadertfu"); var t = Tree(false);
+        True(!t.Contains("AKMash") && !t.Contains("akmash") && File.Exists(G("VaderTFU/audio/a.wav")), "only Vader is in the game folder");
+        True(!List().Contains("akmash") && List().Contains("vadertfu") && Texts.Get(Config(), "MetaDataStore") == 3400 && Texts.Get(Config(), "MaxExtraPedModelInfos") == 440, "only Vader's lines");
+        M().Play("akmash"); True(File.ReadAllText(G("AKMash.ini")) == "my own choices" && !Directory.Exists(G("VaderTFU")), "settings survive switching");
+
+        BatZip("1.1"); Install("akmash"); True(M().Active == "akmash" && File.ReadAllText(G("AKMash.asi")) == "plugin 1.1" && File.ReadAllText(G("AKMash.ini")) == "my own choices" && M().Get("akmash").version == "1.1", "settings survive an update, and he stays in the game");
+        M().SwitchOff(); True(Tree(false) == before, "switched off: the game folder is as before"); M().Play("akmash");
+
+        M().Uninstall("vadertfu"); True(M().Active == "akmash", "uninstalling a parked port leaves the other alone");
+        M().Uninstall("akmash"); True(Tree() == before, "uninstall gives back the same folder, byte for byte");
+        Install("akmash"); M().Play("akmash"); True(File.ReadAllText(G("AKMash.ini")) == "my own choices", "settings are there again after a new install"); M().Uninstall("akmash"); True(Tree() == before, "and again the same folder");
+    }
+
+    static void ThingsInTheWay()
+    {
+        Fresh(); Put(G("VaderTFU.ini"), "older settings"); Put(G("VaderTFU_old.log"), "older log"); var before = Tree(); VadZip(); BatZip();
+        Install("vadertfu"); M().Play("vadertfu"); Put(G("VaderTFU.ini"), "new"); M().Uninstall("vadertfu"); True(Tree() == before, "files that were in the way come back");
+        Put(G("VaderTFU.asi"), "put there by hand"); before = Tree();
+        Refuses(() => Install("vadertfu"), "not put there by this program", "a port installed in another way"); True(Tree() == before, "nothing changed");
+        Install("akmash"); Refuses(() => M().Play("akmash"), "not put there by this program", "two ports at once"); True(M().Active == null, "Batman stays parked"); M().Uninstall("akmash"); True(Tree() == before, "same folder");
+    }
+
+    static void LockedArchive()
+    {
+        foreach (var there in new[] { false, true })
+        {
+            Fresh(false); if (there) { Directory.CreateDirectory(G("mods/update")); File.Copy(G("update/update.rpf"), G("mods/update/update.rpf")); }
+            var before = Tree(); BatZip(); VadZip(); Refuses(() => Install("vadertfu"), "encrypted", "a locked archive and no converter"); True(Tree() == before, "nothing changed");
+            Install("akmash"); Install("vadertfu"); M().Play("akmash"); True(List().Contains("akmash"), "in the opened copy"); M().Play("vadertfu"); True(List().Contains("vadertfu") && !List().Contains("akmash"), "switched in the opened copy");
+            M().SwitchOff(); True(Tree(false) == before, "switched off: as before");
+            M().Play("akmash"); M().Uninstall("vadertfu"); M().Uninstall("akmash"); True(Tree() == before, "locked archive, already there: " + there);
+            Install("akmash"); File.SetLastWriteTimeUtc(G(there ? "mods/update/update.rpf" : "update/update.rpf"), DateTime.UtcNow); var now = Tree(false); Refuses(() => M().Play("akmash"), "has changed since", "a game update meanwhile"); True(Tree(false) == now && M().Active == null, "nothing changed");
+        }
+    }
+
+    static void OtherModsChange()
+    {
+        Fresh(); BatZip(); Install("akmash"); M().Play("akmash");
+        using (var r = new Rpf(G("mods/update/update.rpf"), true)) r.Write(new Dictionary<string, string> { { Rpf.List, Texts.Add(r.Read(Rpf.List), "newmod") }, { Rpf.Config, Texts.Set(r.Read(Rpf.Config), "MetaDataStore", 9000) } }, (a, b, c) => { });
+        M().Uninstall("akmash"); True(List() == Texts.Add(ListXml, "newmod"), "another mod's line stays"); True(Config() == Texts.Set(ConfigXml, "MetaDataStore", 9000), "another mod's number stays, ours goes back"); True(!Directory.Exists(G("_port_manager")), "nothing of ours stays");
+        Fresh(); BatZip(); Install("akmash"); M().Play("akmash"); File.WriteAllBytes(G("mods/update/update.rpf"), MakeRpf(ListXml, ConfigXml, true)); var put = File.ReadAllBytes(G("mods/update/update.rpf"));
+        M().Uninstall("akmash"); True(File.ReadAllBytes(G("mods/update/update.rpf")).SequenceEqual(put), "a fresh archive put there by somebody is left alone");
+        Fresh(); File.WriteAllBytes(G("mods/update/update.rpf"), MakeRpf(ListXml, "<nothing/>", false)); var before = Tree(); BatZip(); Install("akmash"); Refuses(() => M().Play("akmash"), "stands 0 times", "an unknown gameconfig.xml"); True(Tree(false) == before && M().Active == null, "rolled back");
+        Fresh(); File.WriteAllBytes(G("mods/update/update.rpf"), MakeRpf(Texts.Add(ListXml, "akmash"), Texts.Set(Texts.Set(ConfigXml, "MetaDataStore", 5000), "MaxExtraPedModelInfos", 5000), false).Concat(new byte[] { 7 }).ToArray()); before = Tree(); BatZip(); Install("akmash"); M().Play("akmash"); M().Uninstall("akmash"); True(Tree() == before, "nothing to add, odd length");
+    }
+
+    static void GameRunning()
+    {
+        Fresh(); BatZip(); VadZip(); Install("akmash"); Install("vadertfu"); M().Play("akmash"); var before = Tree();
+        var exe = Path.Combine(box, "PretendGTA5.exe"); File.Copy(Self, exe); Manager.GameNames = new[] { "PretendGTA5" };
+        using (var p = Process.Start(new ProcessStartInfo(exe, "sleep") { UseShellExecute = false }))
+            try
+            {
+                var m = new Manager(gta, Ports, kept);
+                foreach (var a in new Action[] { () => m.Play("vadertfu"), () => m.Uninstall("akmash"), m.SwitchOff, () => m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest) }) Refuses(a, "GTA V is running", "while the game runs");
+            }
+            finally { p.Kill(); p.WaitForExit(); }
+        True(Tree() == before, "nothing changed while the game ran"); new Manager(gta, Ports, kept).Play("vadertfu"); True(M().Active == "vadertfu", "the game is closed again");
+    }
+
+    static void BadPackages()
+    {
+        Fresh(); var before = Tree(); const string ok = "port.json={\"id\":\"akmash\",\"version\":\"9\"}";
+        Action<string, string, string[]> bad = (what, say, files) => { Zip("bad.zip", new[] { ok, "gta/AKMash.asi=x" }.Concat(files).ToArray()); Refuses(() => Install("akmash"), say, what); True(Tree() == before && Directory.GetFiles(box).Length == 0, what + ": nothing changed"); };
+        foreach (var n in new[] { "../evil.txt", "gta/../../../../evil.txt", "..\\..\\evil.txt", "C:/evil.txt", "/evil.txt", "gta//evil.txt", "gta/a:b", "gta/nul.txt", "gta/x./y", "gta/ /y" }) bad(n, "not allowed", new[] { n + "=x" });
+        bad("the same file twice", "twice", new[] { "gta/akmash.ASI=y" });
+        bad("somebody else's file", "own list", new[] { "gta/dinput8.dll=x" }); bad("GTA's archive", "own list", new[] { "gta/mods/update/update.rpf=x" }); bad("another port's file", "own list", new[] { "gta/VaderTFU.asi=x" }); bad("not complete", "missing", new string[0]);
+        File.Delete(Path.Combine(down, "bad.zip"));
+
+        BatZip("2", extra: "echo no model found\r\nexit /b 3\r\n"); True(Refuses(() => Install("akmash"), "no model found", "a converter that fails").Contains("Nothing was installed") && Tree() == before, "nothing changed");
+        BatZip("3", extra: "echo x> \"%PORT_OUT%\\steam_api64.dll\"\r\n"); Refuses(() => Install("akmash"), "own list", "a converter that makes a wrong file"); True(Tree() == before, "nothing changed");
+        BatZip("4", extra: "ping -n 60 127.0.0.1 >nul\r\n"); var m = M(); var clock = Stopwatch.StartNew(); m.Say = s => { if (s.StartsWith("reading")) ThreadPool.QueueUserWorkItem(o => { Thread.Sleep(300); m.Cancel(); }); };
+        Refuses(() => m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest), "Stopped", "a converter that is stopped"); True(clock.ElapsedMilliseconds < 20000, "stopped at once");
+        M().Recover(); True(Tree() == before, "a stopped install leaves nothing");
+
+        foreach (var j in new[] { "\"files\":[\"../x\"]", "\"files\":[\"*\"]", "\"files\":[\"mods/update/update.rpf\"]", "\"files\":[\"a*/b\"]", "\"files\":[]", "\"files\":[\"a\"],\"nexus\":\"https://example.com\"" })
+        { var f = Path.Combine(box, "ports.json"); Put(f, "{\"ports\":[{\"id\":\"a\"," + j + "}]}"); try { Catalogue.Read(f); } catch (Refused) { count++; continue; } throw new Exception("FAILED: catalogue took " + j); }
+    }
+
+    /// <summary>A small web server on this PC that gives one answer to every question.</summary>
+    static string Serve(string status, string body, Action<string> asked = null)
+    {
+        var l = new TcpListener(IPAddress.Loopback, 0); l.Start();
+        new Thread(() =>
+        {
+            using (var c = l.AcceptTcpClient()) using (var s = c.GetStream())
+            {
+                var b = new byte[8192]; var q = Encoding.ASCII.GetString(b, 0, s.Read(b, 0, b.Length)); if (asked != null) asked(q);
+                if (status == "") return;  // hangs up without a word
+                var t = Encoding.UTF8.GetBytes(body); var h = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Length: " + t.Length + "\r\nConnection: close\r\n\r\n");
+                try { s.Write(h, 0, h.Length); s.Write(t, 0, t.Length); } catch (IOException) { }
+            }
+            l.Stop();
+        }) { IsBackground = true }.Start();
+        return "http://127.0.0.1:" + ((IPEndPoint)l.LocalEndpoint).Port + "/ports.json";
+    }
+
+    static void UpdatesSeen()
+    {
+        var mine = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")); True(mine.manager.version == Updates.Mine, "ports.json and About.cs name the same version");
+        True(Zips.Compare("0.10", "0.9") > 0 && Zips.Compare("1.0", "1.0.0") == 0 && Zips.Compare("1.0.1", "1.0") > 0 && Zips.Compare("0.1", Updates.Mine) == 0, "comparing versions");
+        var question = ""; var c = Updates.Ask(Serve("200 OK", "\uFEFF{\"manager\":{\"version\":\"9.0\",\"nexus\":\"https://www.nexusmods.com/gta5/mods/1\",\"news\":[\"New port\",null,\"" + new string('x', 5000) + "\"]},\"later\":1,\"ports\":[null,{\"id\":\"akmash\",\"version\":\"2.0\",\"nexus\":\"https://evil.example\"},{\"id\":\"b\",\"version\":\"soon\"}]}", q => question = q));
+        True(c.manager.version == "9.0" && c.manager.nexus.EndsWith("/1") && c.manager.news.Length == 2 && c.manager.news[1].Length < 200, "the news");
+        True(c.ports.Length == 1 && c.ports[0].version == "2.0" && c.ports[0].nexus == "", "a port's version; a link that is not to Nexus is dropped");
+        True(question.StartsWith("GET /ports.json ") && !question.Contains(Environment.UserName) && !question.Contains(Environment.MachineName) && !question.Contains("Cookie"), "nothing about the player is sent");
+        True(Updates.Ask(Serve("200 OK", File.ReadAllText(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")))).manager.version == Updates.Mine, "our own ports.json works as the online file");
+        foreach (var bad in new[] { new[] { "404 Not Found", "" }, new[] { "302 Found\r\nLocation: http://127.0.0.1/x", "" }, new[] { "200 OK", "" }, new[] { "200 OK", "<html>sign in to the hotel's network</html>" }, new[] { "200 OK", "{}" }, new[] { "200 OK", "{\"manager\":null}" }, new[] { "200 OK", "{\"manager\":{\"version\":\"new\"}}" }, new[] { "200 OK", new string(' ', 300000) }, new[] { "", "" } })
+        { try { Updates.Ask(Serve(bad[0], bad[1])); } catch (Exception) { count++; continue; } throw new Exception("FAILED: took the answer " + bad[0] + " " + bad[1].Substring(0, Math.Min(40, bad[1].Length))); }
+    }
+
+    /// <summary>Kills the program at every single point of every step. After the next start everything must be whole.</summary>
+    static void PowerCuts(bool open, string job, int first, int step)
+    {
+        var n = first - step;
+        for (var done = false; !done; )
+        {
+            n += step; Fresh(open); var before = Tree(); BatZip(); VadZip(); Install("akmash"); Install("vadertfu");
+            if (job != "play akmash") { M().Play("akmash"); Put(G("AKMash.ini"), "my own choices"); }
+            if (job.StartsWith("install")) BatZip("1.1");
+            using (var p = Process.Start(new ProcessStartInfo(Self, "die " + n + " " + job + " \"" + box + "\"") { UseShellExecute = false })) { p.WaitForExit(); done = p.ExitCode == 0; True(done || p.ExitCode == 77, "child ended with " + p.ExitCode + " in " + job); }
+            var at = job + ", cut at point " + n + (open ? "" : ", locked archive"); var m = M(); m.Recover(); True(!m.Interrupted, at + ": recovered"); m.SwitchOff(); True(Tree(false) == before, at + ": the game folder is as before");
+            foreach (var id in new[] { "akmash", "vadertfu" })
+            {
+                if (m.Get(id) == null) { True(job == "uninstall akmash" && id == "akmash", at + ": " + id + " is still installed"); continue; }
+                m.Play(id); if (id == "akmash" && job != "play akmash") True(File.ReadAllText(G("AKMash.ini")) == "my own choices", at + ": settings"); m.Uninstall(id);
+            }
+            True(Tree() == before, at + ": uninstall gives back the same folder");
+        }
+        Console.WriteLine("   " + job + (open ? "" : ", locked archive") + ": cut at every " + step + "th point from " + first + " to " + (n - step));
+    }
+    static int Die(string[] a)
+    {
+        var left = int.Parse(a[1]); box = a[4]; gta = Path.Combine(box, "GTA V"); down = Path.Combine(box, "Downloads"); kept = Path.Combine(box, "kept"); guest = Path.Combine(box, "guest");
+        Manager.Tick = () => { if (--left == 0) Environment.Exit(77); };  // no finally blocks run
+        if (a[2] == "play") M().Play(a[3]); else if (a[2] == "off") M().SwitchOff(); else if (a[2] == "uninstall") M().Uninstall(a[3]); else Install(a[3]);
+        return 0;
+    }
+
+    static int Archive(string file)
+    {
+        if (!Rpf.Readable(file)) { Console.WriteLine("not readable"); return 1; }
+        var p = P("akmash"); var length = new FileInfo(file).Length; var note = new SharedNote();
+        using (var r = new Rpf(file, true))
+        {
+            string list = r.Read(Rpf.List), config = r.Read(Rpf.Config); Console.WriteLine("has it: " + Texts.Has(list, p.pack)); foreach (var l in p.limits) { Console.WriteLine(l.Key + " " + Texts.Get(config, l.Key)); config = Texts.Set(config, l.Key, l.Value + 1); }
+            r.Write(new Dictionary<string, string> { { Rpf.List, Texts.Add(list, "porttest") }, { Rpf.Config, config } }, (e, t, n) => { note.edits = e; note.toc = t; note.length = n; });
+        }
+        Console.WriteLine("written; press Enter to undo"); Console.ReadLine();
+        using (var r = new Rpf(file, true)) Console.WriteLine("exact undo: " + r.Undo(note)); Console.WriteLine("same length: " + (new FileInfo(file).Length == length)); return 0;
+    }
+
+    /// <summary>a pretend GTA folder and pretend packages, to click through the window; see demo.cmd</summary>
+    static int Demo()
+    {
+        Fresh(true, Path.Combine(Path.GetDirectoryName(Self), "demo")); BatZip(extra: "for /l %%i in (1,1,6) do (echo converting part %%i of 6& ping -n 2 127.0.0.1 >nul)\r\n"); VadZip(); var f = new Dictionary<string, string>();
+        foreach (var p in Ports) { Put(Path.Combine(guest, p.game.file.Replace('/', '\\')), "pretend"); f[p.id] = guest; }
+        // the pretend online file: change it while the window is open, then press "Check now"
+        File.WriteAllText(Path.Combine(box, "online.json"), "{\r\n  \"manager\": { \"version\": \"0.1\", \"nexus\": \"https://www.nexusmods.com/gta5\", \"news\": [\"New port: somebody new\", \"New theme: Gotham at night\"] },\r\n  \"ports\": [{ \"id\": \"vadertfu\", \"version\": \"1.1.0\", \"nexus\": \"https://www.nexusmods.com/gta5\" }]\r\n}\r\n");
+        Directory.CreateDirectory(kept); Json.Write(Path.Combine(kept, "folders.json"), new { gta = gta, games = f }); box = null; return 0;
+    }
+
+    static int Main(string[] a)
+    {
+        if (a.Length > 0 && a[0] == "demo") return Demo();
+        if (a.Length > 1 && a[0] == "ask") { try { var c = Updates.Ask(a[1]); Console.WriteLine("works: the online file names version " + c.manager.version + " and " + c.ports.Length + " ports"); return 0; } catch (Exception x) { Console.WriteLine("does not work: " + x.Message); return 1; } }
+        if (a.Length > 0 && a[0] == "sleep") { Thread.Sleep(60000); return 0; }
+        if (a.Length > 0 && a[0] == "die") return Die(a);
+        if (a.Length > 1 && a[0] == "archive") return Archive(a[1]);
+        try
+        {
+            var tests = new Action[] { DownloadSeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen }.ToDictionary(t => t.Method.Name);
+            foreach (var job in new[] { "play akmash", "play vadertfu", "off -", "uninstall akmash", "install akmash" }) foreach (var open in new[] { true, false }) foreach (var first in new[] { 1, 2, 3 }) { var o = open; var j = job; var f = first; tests["cuts " + f + ", " + j + (o ? "" : ", locked archive")] = () => PowerCuts(o, j, f, 3); }
+            if (a.Length > 0) { tests[a[0]](); Console.WriteLine("ok  " + a[0] + ", " + count + " checks"); return 0; }
+            // each one in its own process with its own folder, a few at a time, the long ones first
+            var bad = Partitioner.Create(tests.Keys.Reverse().ToList(), true).AsParallel().WithDegreeOfParallelism(Math.Max(2, Math.Min(tests.Count, Environment.ProcessorCount * 3 / 4))).Count(t =>
+            {
+                using (var p = Process.Start(new ProcessStartInfo(Self, "\"" + t + "\"") { UseShellExecute = false })) { p.WaitForExit(); return p.ExitCode != 0; }
+            });
+            Console.WriteLine(bad == 0 ? "ALL OK" : bad + " FAILED"); return bad;
+        }
+        catch (Exception x) { Console.WriteLine(string.Join(" ", a) + ": " + x); return 1; }
+        finally { if (box != null && Directory.Exists(box)) try { Directory.Delete(box, true); } catch (IOException) { } }
+    }
+}

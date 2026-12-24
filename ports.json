@@ -1,0 +1,34 @@
+{
+  "manager": { "version": "0.1", "nexus": "", "news": ["First version, with Batman and Darth Vader."] },
+  "updates": "https://raw.githubusercontent.com/GameMashUpMods/gta-port-manager/main/ports.json",
+  "ports": [
+    {
+      "id": "akmash",
+      "name": "Batman: Arkham Knight Madness",
+      "text": "Play as Batman or one of seven others in GTA V story mode: Freeflow fights, grapnel and glide, gadgets, the Batmobile.",
+      "picture": "pictures/akmash.jpg",
+      "version": "0.1",
+      "nexus": "",
+      "game": { "name": "Batman: Arkham Knight", "file": "Binaries/Win64/BatmanAK.exe" },
+      "files": ["AKMash.asi", "AKMash*.bin", "mods/update/x64/dlcpacks/akmash/dlc.rpf"],
+      "settings": ["AKMash.ini"],
+      "written": ["AKMash.*", "AKMashDrive*.csv"],
+      "pack": "akmash",
+      "limits": { "MetaDataStore": 3600, "MaxExtraPedModelInfos": 560 }
+    },
+    {
+      "id": "vadertfu",
+      "name": "Darth Vader (The Force Unleashed)",
+      "text": "Play as Darth Vader in GTA V story mode: Force Grip, Push, Choke and Crush, saber combos, saber throw, Force jumps.",
+      "picture": "pictures/vadertfu.jpg",
+      "version": "1.0.0",
+      "nexus": "",
+      "game": { "name": "Star Wars: The Force Unleashed", "file": "SWTFU.exe" },
+      "files": ["VaderTFU.asi", "VaderTFU/", "mods/update/x64/dlcpacks/vadertfu/dlc.rpf"],
+      "settings": ["VaderTFU.ini"],
+      "written": ["VaderTFU*.log"],
+      "pack": "vadertfu",
+      "limits": { "MetaDataStore": 3400 }
+    }
+  ]
+}

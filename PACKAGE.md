@@ -1,0 +1,44 @@
+# How a port's zip must look
+
+A plain `.zip` (not 7z or rar), with this at the top, not inside another folder:
+
+```
+port.json          which port this is
+gta\               files that go into the GTA folder as they are, laid out like the GTA folder
+converter\         makes the other files from the player's own copy of the other game
+README.txt, LICENSES\, source ...    allowed, not installed
+```
+
+`port.json`:
+
+```json
+{ "id": "akmash", "version": "0.1", "converter": "convert.cmd" }
+```
+
+- `id` is the one in the manager's `ports.json`. `version` is numbers with dots, so that a newer one is recognised.
+- `converter` is the name of an `.exe` or `.cmd` directly in `converter\`. Leave it out if there is nothing to convert.
+
+## Rules
+
+- What ends up in `gta\` and what the converter makes must be on the port's `files` or `settings` list in `ports.json`. One file too many and nothing
+  is installed. Every entry of `files` must have at least one file, or the package counts as not complete.
+- Never put files of any game into the zip, nor Script Hook V, OpenIV or `CodeWalker.Core.dll`.
+- Never put in an `update.rpf`, a `dlclist.xml` or a `gameconfig.xml`. The manager makes those changes, from `pack` and `limits` in `ports.json`.
+- No packed .exe (PyInstaller and the like): virus scanners often take them for something bad.
+
+## The converter
+
+It gets everything through environment variables, and is started in its own folder, without a window.
+
+| `PORT_STEP` | When | What it must do |
+|---|---|---|
+| `build` | at every install and update | read the other game in `PORT_GAME` (and GTA in `PORT_GTA` if needed), write the finished files to `PORT_OUT`, laid out like the GTA folder |
+| `open` | only if `mods\update\update.rpf` is missing or encrypted | `PORT_FILE` is a copy of `update.rpf`. Make it an unencrypted archive in which `common/data/dlclist.xml` and `common/data/gameconfig.xml` are not encrypted either. Change nothing else |
+
+- **Never write to `PORT_GTA` or `PORT_GAME`.** Temporary files go to the temp folder or its own folder.
+- End with 0 if all went well, with another number if not. The last line it prints is then shown to the player, so make it a plain sentence.
+- Every line it prints is shown in the window while it works (UTF-8). Print one now and then.
+- Never wait for a key. It can be stopped at any time.
+
+For `open`, `cwtool` can take both files out (`rpfget`) and put the same files in again (`rpfput`). Not checked yet on GTA's own, still encrypted
+archive. The manager checks the result and installs nothing if it cannot read it.
