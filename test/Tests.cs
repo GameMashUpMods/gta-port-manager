@@ -220,7 +220,7 @@ static class Tests
     static void UpdatesSeen()
     {
         var mine = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")); True(mine.manager.version == Updates.Mine, "ports.json and About.cs name the same version");
-        True(Zips.Compare("0.10", "0.9") > 0 && Zips.Compare("1.0", "1.0.0") == 0 && Zips.Compare("1.0.1", "1.0") > 0 && Zips.Compare("0.1", Updates.Mine) == 0, "comparing versions");
+        True(Zips.Compare("0.10", "0.9") > 0 && Zips.Compare("1.0", "1.0.0") == 0 && Zips.Compare("1.0.1", "1.0") > 0 && Zips.Compare("0.1", Updates.Mine) < 0, "comparing versions");
         var question = ""; var c = Updates.Ask(Serve("200 OK", "\uFEFF{\"manager\":{\"version\":\"9.0\",\"page\":\"https://www.nexusmods.com/gta5/mods/1\",\"news\":[\"New port\",null,\"" + new string('x', 5000) + "\"]},\"later\":1,\"ports\":[null,{\"id\":\"akmash\",\"version\":\"2.0\",\"page\":\"https://evil.example\"},{\"id\":\"b\",\"version\":\"soon\"}]}", q => question = q));
         True(c.manager.version == "9.0" && c.manager.page.EndsWith("/1") && c.manager.news.Length == 2 && c.manager.news[1].Length < 200, "the news");
         True(Catalogue.Ours("https://github.com/GameMashUpMods/gta-port-manager/releases") && !Catalogue.Ours("https://github.com/GameMashUpModsX/a") && !Catalogue.Ours("https://github.com/other/a") && !Catalogue.Ours("http://www.nexusmods.com/a"), "only Nexus and our own GitHub are linked");
@@ -278,7 +278,7 @@ static class Tests
         Fresh(true, Path.Combine(Path.GetDirectoryName(Self), "demo")); BatZip(extra: "for /l %%i in (1,1,6) do (echo converting part %%i of 6& ping -n 2 127.0.0.1 >nul)\r\n"); VadZip(); var f = new Dictionary<string, string>();
         foreach (var p in Ports) { Put(Path.Combine(guest, p.game.file.Replace('/', '\\')), "pretend"); f[p.id] = guest; }
         // the pretend online file: change it while the window is open, then press "Check now"
-        File.WriteAllText(Path.Combine(box, "online.json"), "{\r\n  \"manager\": { \"version\": \"0.1\", \"page\": \"https://www.nexusmods.com/gta5\", \"news\": [\"New port: somebody new\", \"New theme: Gotham at night\"] },\r\n  \"ports\": [{ \"id\": \"vadertfu\", \"version\": \"1.1.0\", \"page\": \"https://www.nexusmods.com/gta5\" }]\r\n}\r\n");
+        File.WriteAllText(Path.Combine(box, "online.json"), "{\r\n  \"manager\": { \"version\": \"" + Updates.Mine + "\", \"page\": \"https://www.nexusmods.com/gta5\", \"news\": [\"New port: somebody new\", \"New theme: Gotham at night\"] },\r\n  \"ports\": [{ \"id\": \"vadertfu\", \"version\": \"1.1.0\", \"page\": \"https://www.nexusmods.com/gta5\" }]\r\n}\r\n");
         Directory.CreateDirectory(kept); var real = CodeWalker.Find(Finder.Downloads(), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Port Manager")); if (real != null) File.Copy(real, Path.Combine(kept, "CodeWalker.Core.dll"));  // else the window says it is missing
         Json.Write(Path.Combine(kept, "folders.json"), new { gta = gta, games = f }); box = null; return 0;
     }

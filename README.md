@@ -3,7 +3,7 @@
 A small Windows program for our GTA V story mode ports. It shows every port, says what is still missing, and installs, switches and
 uninstalls them. Several ports can be installed. Only one is in the game at a time.
 
-**[Download](https://github.com/GameMashUpMods/gta-port-manager/releases)** the program and the ports. Darth Vader (The Force Unleashed) is ready. Batman: Arkham Knight Madness follows.
+**[Download](https://github.com/GameMashUpMods/gta-port-manager/releases)** the program and the ports. Ready: Batman: Arkham Knight Madness and Darth Vader (The Force Unleashed).
 
 **Story mode only. Never go into GTA Online while a port is active. Press "Switch off" first.**
 
@@ -22,9 +22,9 @@ It holds no files of any game. Each port builds its files on your PC from your o
 
 ## Use
 
-1. Download `PortManager_0.1.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.2.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Get what is marked with ✗. The links open the makers' own pages.
-3. Download a port, for example `VaderTFU_1.0.1.zip`. Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
+3. Download a port, for example `AKMash_1.0.0.zip` (Batman). Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
 
