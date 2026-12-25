@@ -24,18 +24,30 @@ By hand, if you like that better. The links always lead to the newest version:
 | | Download | What to do with it |
 |---|---|---|
 | 1 | **[Script Hook V](https://www.dev-c.com/gtav/scripthookv/)** (click "Download" on that page) | Copy `ScriptHookV.dll` and `dinput8.dll` from the zip's `bin` folder into your GTA V folder, next to `GTA5.exe`. The HOW_TO_INSTALL note in the zip says more |
-| 2 | **[OpenIV](https://openiv.com/WebIV/guest.php?get=1)** | Install and open it, choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI |
+| 2 | **[OpenIV](https://openiv.com/WebIV/guest.php?get=1)** | Install and open it, choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step) |
 | 3 | **[CodeWalker.Core](https://www.nuget.org/api/v2/package/CodeWalker.Core/1.0.3)** | Leave the file in your Downloads folder, the program finds it there |
 
 They belong to their makers and are not ours to pass on, so they are not in our zips. After a GTA update get the newest Script Hook V: the old one stops
 working then. The program tells you when yours is old.
+
+### OpenIV step by step
+
+Downloading OpenIV is not enough: install it, then press one button inside it.
+
+1. Open `ovisetup.exe` in your Downloads folder. If Windows warns you, go on only if the file came from openiv.com or from the link above: "More info", then "Run anyway".
+2. Click through until it is installed, then open OpenIV.
+3. Choose **Grand Theft Auto V** for **Windows**. If it asks where the game is, press **Browse...**, pick the folder with `GTA5.exe` in it, and press **Continue**.
+   The Port Manager shows that folder at the top of its window.
+4. In the menu at the top click **Tools**, then **ASI Manager**.
+5. Next to **OpenIV.ASI** press **Install**. It then says INSTALLED. Leave the other things in that list alone and close OpenIV.
+6. Back in the Port Manager, OpenIV.asi has a green ✓.
 
 ## Use
 
 1. Download `PortManager_0.3.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
-   - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI.
+   - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
 3. Download a port, for example `AKMash_1.0.1.zip` (Batman). Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
