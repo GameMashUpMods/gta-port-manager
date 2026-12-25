@@ -1,5 +1,5 @@
 {
-  "manager": { "version": "0.2", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["Batman: Arkham Knight Madness is out: download AKMash_1.0.0.zip."] },
+  "manager": { "version": "0.2", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["Batman: Arkham Knight Madness is out: download AKMash_1.0.1.zip."] },
   "updates": "https://raw.githubusercontent.com/GameMashUpMods/gta-port-manager/main/ports.json",
   "ports": [
     {
@@ -7,7 +7,7 @@
       "name": "Batman: Arkham Knight Madness",
       "text": "Play as Batman or one of seven others in GTA V story mode: Freeflow fights, grapnel and glide, gadgets, the Batmobile.",
       "picture": "pictures/akmash.jpg",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "page": "https://github.com/GameMashUpMods/gta-port-manager/releases",
       "game": { "name": "Batman: Arkham Knight", "file": "Binaries/Win64/BatmanAK.exe" },
       "files": ["AKMash.asi", "AKMash*.bin", "mods/update/x64/dlcpacks/akmash/dlc.rpf"],
