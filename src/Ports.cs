@@ -23,11 +23,18 @@ public class Port
     public IEnumerable<string> All { get { return files.Concat(settings).Concat(written); } }
 }
 
+/// <summary>Where the makers of the other programs keep their newest version. In ports.json, so that a moved page is put right for everybody at once.</summary>
+public class Links
+{
+    public string hook = "https://www.dev-c.com/gtav/scripthookv/", openiv = "https://openiv.com/WebIV/guest.php?get=1";
+    public bool Good { get { return hook != null && openiv != null && hook.StartsWith("https://www.dev-c.com/") && openiv.StartsWith("https://openiv.com/"); } }  // the makers' own sites, nowhere else
+}
+
 public class Catalogue
 {
     /// <summary>Links lead to Nexus or to our own GitHub, nowhere else.</summary>
     public static bool Ours(string page) { return page.StartsWith("https://www.nexusmods.com/") || page.StartsWith("https://github.com/GameMashUpMods/"); }
-    public About manager = new About(); public string updates = ""; public Port[] ports = { };
+    public About manager = new About(); public Links links = new Links(); public string updates = ""; public Port[] ports = { };
 
     public static Catalogue Read(string file)
     {
@@ -36,6 +43,7 @@ public class Catalogue
         catch (Exception x) { throw new Refused("ports.json cannot be read: " + x.Message); }
         if (c.updates != "" && !c.updates.StartsWith("https://")) throw new Refused("ports.json: the address for updates must begin with https://");
         if (c.manager.page != "" && !Ours(c.manager.page)) throw new Refused("ports.json: the page of the manager is not on nexusmods.com or our GitHub");
+        if (c.links == null || !c.links.Good) throw new Refused("ports.json: the links to Script Hook V and OpenIV must lead to their makers' sites");
         var all = c.ports; foreach (var p in all)
         {
             if (!Regex.IsMatch(p.id, @"^[a-z0-9_]+$") || all.Count(q => q.id == p.id) > 1) throw new Refused("ports.json: each port needs its own id of small letters and digits, not \"" + p.id + "\"");

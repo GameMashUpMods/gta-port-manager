@@ -1,9 +1,11 @@
 // Where the games are. Only looks; the player can always pick a folder instead.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -39,6 +41,34 @@ public static class Finder
     static void Below(List<string> to, string dir) { if (Directory.Exists(dir)) to.AddRange(Directory.GetDirectories(dir)); }
     static void Try(Action a) { try { a(); } catch (Exception) { } }  // a launcher that is not there, or keeps its list differently: the player picks the folder
 
+    /// <summary>Whether the file is of an older version than this one. A file without a version is not called old.</summary>
+    public static bool Older(string file, string version)
+    {
+        var f = FileVersionInfo.GetVersionInfo(file); var own = f.FileMajorPart + "." + f.FileMinorPart + "." + f.FileBuildPart + "." + f.FilePrivatePart;
+        return own != "0.0.0.0" && Zips.Compare(own, version) < 0;
+    }
+
+    /// <summary>OpenIV.exe, null when it is not installed.</summary>
+    public static string OpenIv()
+    {
+        var dir = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenIV", "InstallLocation", null) as string;
+        var exe = string.IsNullOrEmpty(dir) ? null : Path.Combine(dir, "OpenIV.exe"); return File.Exists(exe) ? exe : null;
+    }
+
+    /// <summary>The newest Script Hook V zip in the Downloads folder that is whole and not older than this version; null when there is none.</summary>
+    public static string HookZip(string downloads, string version)
+    {
+        if (!Directory.Exists(downloads)) return null;
+        Func<FileInfo, string> v = f => Regex.Match(f.Name, HookName).Groups[1].Value;
+        return new DirectoryInfo(downloads).GetFiles("ScriptHookV_*.zip").Where(f => v(f) != "" && (version == "" || Zips.Compare(v(f), version) >= 0) && Whole(f.FullName))
+            .OrderByDescending(v, Comparer<string>.Create(Zips.Compare)).ThenByDescending(f => f.LastWriteTimeUtc).Select(f => f.FullName).FirstOrDefault();
+    }
+    public const string HookName = @"ScriptHookV_(\d+(\.\d+){1,3})[_. ]";
+    static bool Whole(string zip)
+    {
+        try { using (var z = ZipFile.OpenRead(zip)) return z.GetEntry("bin/ScriptHookV.dll") != null && z.GetEntry("bin/dinput8.dll") != null; } catch (InvalidDataException) { return false; } catch (IOException) { return false; }  // still downloading
+    }
+
     public static string Downloads()
     {
         var d = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders", "{374DE290-123F-4565-9164-39C4925E467B}", null) as string;
@@ -47,7 +77,7 @@ public static class Finder
 }
 
 /// <summary>CodeWalker.Core, the library the converters read and write GTA's files with. It is not ours to pass on, so the player downloads it like Script Hook V.
-/// The program only looks for the downloaded package in the Downloads folder, and takes no other version than the tested one.</summary>
+/// "Install requirements" downloads it from nuget.org, or the player does and leaves it in the Downloads folder. No other version than the tested one is taken.</summary>
 public static class CodeWalker
 {
     public const string Page = "https://www.nuget.org/api/v2/package/CodeWalker.Core/1.0.3";
@@ -61,16 +91,27 @@ public static class CodeWalker
         foreach (var f in new DirectoryInfo(downloads).GetFiles("codewalker.core*").Where(f => f.Length < 16 << 20))
             try
             {
-                using (var z = ZipFile.OpenRead(f.FullName))
-                {
-                    var e = z.GetEntry("lib/netstandard2.0/CodeWalker.Core.dll"); if (e == null || e.Length > 16 << 20) continue;
-                    var m = new MemoryStream(); using (var s = e.Open()) s.CopyTo(m); if (!Fits(m.ToArray())) continue;
-                    Directory.CreateDirectory(kept); File.WriteAllBytes(dll, m.ToArray()); return dll;
-                }
+                using (var s = f.OpenRead()) if (Take(s, dll)) return dll;
             }
             catch (InvalidDataException) { }  // still downloading, or something else with that name
             catch (IOException) { }
         return null;
+    }
+    /// <summary>Downloads the package and takes the dll out of it.</summary>
+    public static void Get(string kept)
+    {
+        var q = (HttpWebRequest)WebRequest.Create(Page); q.UserAgent = "PortManager"; q.Timeout = q.ReadWriteTimeout = 30000; var m = new MemoryStream();
+        using (var a = q.GetResponse()) using (var s = a.GetResponseStream()) { var b = new byte[65536]; for (int n; (n = s.Read(b, 0, b.Length)) > 0 && m.Length < 16 << 20; ) m.Write(b, 0, n); }
+        if (!Take(m, Path.Combine(kept, "CodeWalker.Core.dll"))) throw new Refused("The download of CodeWalker.Core is not the file that was expected. It was thrown away.");
+    }
+    static bool Take(Stream package, string dll)
+    {
+        using (var z = new ZipArchive(package, ZipArchiveMode.Read))
+        {
+            var e = z.GetEntry("lib/netstandard2.0/CodeWalker.Core.dll"); if (e == null || e.Length > 16 << 20) return false;
+            var m = new MemoryStream(); using (var s = e.Open()) s.CopyTo(m); if (!Fits(m.ToArray())) return false;
+            Directory.CreateDirectory(Path.GetDirectoryName(dll)); File.WriteAllBytes(dll, m.ToArray()); return true;
+        }
     }
     static bool Fits(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant() == Sha; }
 }

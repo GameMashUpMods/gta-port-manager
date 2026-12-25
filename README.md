@@ -9,21 +9,33 @@ uninstalls them. Several ports can be installed. Only one is in the game at a ti
 
 It holds no files of any game. Each port builds its files on your PC from your own copy of the other game.
 
-![The Port Manager window: Batman is active, Darth Vader is installed](docs/window.png)
+![The Port Manager window: everything that is needed is there, Batman and Darth Vader can be installed](docs/window.png)
 
 ## What you need
 
-- GTA V **Legacy** on Windows 10 or 11. GTA V Enhanced does not work.
-- [Script Hook V](http://www.dev-c.com/gtav/scripthookv/) with its `dinput8.dll`, and [OpenIV](https://openiv.com/) with OpenIV.asi. The program shows
-  which of them is missing.
-- [CodeWalker.Core 1.0.3](https://www.nuget.org/packages/CodeWalker.Core/1.0.3), a library by dexyfex that reads and writes GTA's files. Click "Download
-  package" and leave the file in your Downloads folder. It is not ours to pass on, so it is not in the zips.
-- For each port your own copy of the other game: Batman: Arkham Knight, or Star Wars: The Force Unleashed.
+GTA V **Legacy** on Windows 10 or 11 (GTA V Enhanced does not work), and your own copy of the other game: Batman: Arkham Knight, or Star Wars: The Force
+Unleashed. Then three free programs by other people. **The easy way: press "Install requirements" in the program.** It fetches CodeWalker.Core, opens the
+right pages and tells you what to click, and puts Script Hook V into your GTA V folder.
+
+![Install requirements: the green bar says what to click](docs/requirements.png)
+
+By hand, if you like that better. The links always lead to the newest version:
+
+| | Download | What to do with it |
+|---|---|---|
+| 1 | **[Script Hook V](https://www.dev-c.com/gtav/scripthookv/)** (click "Download" on that page) | Copy `ScriptHookV.dll` and `dinput8.dll` from the zip's `bin` folder into your GTA V folder, next to `GTA5.exe`. The HOW_TO_INSTALL note in the zip says more |
+| 2 | **[OpenIV](https://openiv.com/WebIV/guest.php?get=1)** | Install and open it, choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI |
+| 3 | **[CodeWalker.Core](https://www.nuget.org/api/v2/package/CodeWalker.Core/1.0.3)** | Leave the file in your Downloads folder, the program finds it there |
+
+They belong to their makers and are not ours to pass on, so they are not in our zips. After a GTA update get the newest Script Hook V: the old one stops
+working then. The program tells you when yours is old.
 
 ## Use
 
-1. Download `PortManager_0.2.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
-2. Get what is marked with ✗. The links open the makers' own pages.
+1. Download `PortManager_0.3.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+2. Press **Install requirements** and follow the green bar until every line has a ✓:
+   - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
+   - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI.
 3. Download a port, for example `AKMash_1.0.1.zip` (Batman). Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
@@ -42,6 +54,8 @@ A port that was installed in another way (by hand, or by its old installer) must
 
 - It never changes the game's own archives. Ports go into OpenIV's `mods` folder and next to `GTA5.exe`.
 - It touches only files on a port's own list, and does nothing while GTA V or its launcher runs.
+- "Install requirements" puts `ScriptHookV.dll` and `dinput8.dll` there, after asking you. A `dinput8.dll` that is there stays, an old `ScriptHookV.dll` is kept as
+  `ScriptHookV.dll.old`. They stay when you uninstall a port, because other mods use them too.
 - Everything it keeps is in `_port_manager` in the GTA folder: parked ports, a record of every file, backups. It goes away with the last port.
 - Files that were in a port's way are kept and come back.
 - After a crash or a power cut it puts everything back at the next start. No port is active then.
@@ -60,9 +74,11 @@ limits are in there. Switching takes the old ones out first.
 ## Updates
 
 At the start and every hour while it is open, the program reads one small text file on the internet. It then shows its own version, the newest one and
-what is new, and says at a port when a newer version of it is out. The button opens the download page.
+what is new, and says at a port when a newer version of it is out. The button opens the download page. The links to Script Hook V and OpenIV are in that
+file too, so a moved page is put right for everybody. After that it reads the page of Script Hook V, to see which version is the newest.
 
-It downloads and replaces nothing by itself, and sends nothing about you. (Like every website, GitHub sees that somebody asked for the file.) Without a connection it only says so in the bottom line.
+It downloads and replaces nothing by itself, and sends nothing about you. Only when you press "Install requirements" it downloads one file, CodeWalker.Core
+from nuget.org, and takes it only if it is exactly the tested one. (Like every website, GitHub and dev-c.com see that somebody asked.) Without a connection it only says so in the bottom line.
 
 The file is [ports.json](ports.json) on this page.
 

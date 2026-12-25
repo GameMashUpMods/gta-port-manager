@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
@@ -146,6 +147,21 @@ public class Manager
         cancelled = true; var p = converter;
         try { if (p != null) Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"), "/T /F /PID " + p.Id) { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(); }
         catch (InvalidOperationException) { }  // it ended by itself just now
+    }
+
+    /// <summary>Puts Script Hook V and its loader out of the maker's zip into the GTA folder. A loader that is there stays; an old Script Hook V stays beside the new one as .old.</summary>
+    public void PutHook(string zip)
+    {
+        if (Running()) throw new Refused("GTA V is running. Close the game and its launcher first. Nothing was changed.");
+        Say("Putting Script Hook V into the GTA folder");
+        using (var z = ZipFile.OpenRead(zip))
+            foreach (var name in new[] { "dinput8.dll", "ScriptHookV.dll" })
+            {
+                var to = Game(name); if (name == "dinput8.dll" && File.Exists(to)) continue;
+                var e = z.GetEntry("bin/" + name); if (e == null || e.Length > 32 << 20) throw new Refused("That zip is not Script Hook V as its maker packs it. Nothing was changed.");
+                e.ExtractToFile(to + ".new", true);
+                if (File.Exists(to)) File.Replace(to + ".new", to, to + ".old"); else File.Move(to + ".new", to);
+            }
     }
 
     // ---------------------------------------------------------------------------------- play, switch off, uninstall

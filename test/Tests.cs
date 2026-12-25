@@ -217,6 +217,17 @@ static class Tests
         return "http://127.0.0.1:" + ((IPEndPoint)l.LocalEndpoint).Port + "/ports.json";
     }
 
+    static void HookPut()
+    {
+        Fresh(); File.Delete(G("ScriptHookV.dll")); File.Delete(G("dinput8.dll")); True(Finder.HookZip(down, "") == null && Finder.HookZip(Path.Combine(box, "no such folder"), "") == null, "no Script Hook V yet"); File.WriteAllText(Path.Combine(down, "ScriptHookV_4000.0_1.0.zip"), "PK half a download"); Zip("ScriptHookV_SDK_9999.0.zip", "bin/ScriptHookV.dll=sdk", "bin/dinput8.dll=sdk"); Zip("ScriptHookV_3999.0_1.0.zip", "other=x");
+        True(Finder.HookZip(down, "") == null, "half a download, the SDK and another zip are not taken");
+        Zip("ScriptHookV_3700.0_1.0.zip", "bin/ScriptHookV.dll=hook 3700", "bin/dinput8.dll=loader 3700", "bin/NativeTrainer.asi=t", "bin/args.txt=a"); True(Finder.HookZip(down, "3889.0") == null, "an old one does not do when a newer one is out");
+        var before = Tree(); var m = M(); m.Running = () => true; Refuses(() => m.PutHook(Finder.HookZip(down, "")), "GTA V is running", "while the game runs"); Refuses(() => M().PutHook(Path.Combine(down, "ScriptHookV_3999.0_1.0.zip")), "not Script Hook V", "another zip"); True(Tree() == before, "nothing changed");
+        M().PutHook(Finder.HookZip(down, "")); True(File.ReadAllText(G("ScriptHookV.dll")) == "hook 3700" && File.ReadAllText(G("dinput8.dll")) == "loader 3700" && !File.Exists(G("NativeTrainer.asi")) && !File.Exists(G("args.txt")), "the two files, no others");
+        Zip("ScriptHookV_3889.0_1158.13 (1).zip", "bin/ScriptHookV.dll=hook 3889", "bin/dinput8.dll=loader 3889"); M().PutHook(Finder.HookZip(down, "3889.0")); M().PutHook(Finder.HookZip(down, "3889.0"));
+        True(File.ReadAllText(G("ScriptHookV.dll")) == "hook 3889" && File.Exists(G("ScriptHookV.dll.old")) && File.ReadAllText(G("dinput8.dll")) == "loader 3700" && !File.Exists(G("ScriptHookV.dll.new")), "newer over older, the loader stays");
+    }
+
     static void UpdatesSeen()
     {
         var mine = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")); True(mine.manager.version == Updates.Mine, "ports.json and About.cs name the same version");
@@ -225,6 +236,12 @@ static class Tests
         True(c.manager.version == "9.0" && c.manager.page.EndsWith("/1") && c.manager.news.Length == 2 && c.manager.news[1].Length < 200, "the news");
         True(Catalogue.Ours("https://github.com/GameMashUpMods/gta-port-manager/releases") && !Catalogue.Ours("https://github.com/GameMashUpModsX/a") && !Catalogue.Ours("https://github.com/other/a") && !Catalogue.Ours("http://www.nexusmods.com/a"), "only Nexus and our own GitHub are linked");
         True(c.ports.Length == 1 && c.ports[0].version == "2.0" && c.ports[0].page == "", "a port's version; a link to somewhere else is dropped");
+        Func<string, Links> links = j => Updates.Ask(Serve("200 OK", "{\"manager\":{\"version\":\"9.0\"},\"ports\":[],\"links\":" + j + "}")).links; var own = new Links();
+        True(c.links.Good && links("{\"hook\":\"https://www.dev-c.com/new/\"}").hook == "https://www.dev-c.com/new/", "a maker's page that moved is put right online");
+        foreach (var j in new[] { "null", "{\"hook\":null}", "{\"hook\":\"https://www.dev-c.com.evil.example/\"}", "{\"openiv\":\"http://openiv.com/\"}", "{\"openiv\":\"file:///C:/x.exe\"}" }) { var l = links(j); True(l.hook == own.hook && l.openiv == own.openiv, "links to somewhere else are not taken: " + j); }
+        True(Updates.Hook(Serve("200 OK", "<a href=\"/files/ScriptHookV_SDK_1.0.617.1a.zip\">SDK</a><a href=\"/files/ScriptHookV_3889.0_1158.13.zip\">")) == "3889.0" && Updates.Hook(Serve("200 OK", "/files/ScriptHookV_1.0.4001.0.zip")) == "1.0.4001.0", "the newest Script Hook V");
+        try { Updates.Hook(Serve("200 OK", "<html>moved</html>")); throw new Exception("FAILED: a version out of nothing"); } catch (InvalidDataException) { count++; }
+        var v = FileVersionInfo.GetVersionInfo(typeof(object).Assembly.Location); var lib = typeof(object).Assembly.Location; True(Finder.Older(lib, (v.FileMajorPart + 1) + ".0") && !Finder.Older(lib, v.FileMajorPart + "." + v.FileMinorPart) && !Finder.Older(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json"), "1.0"), "older, the same, and a file without a version");
         True(question.StartsWith("GET /ports.json ") && !question.Contains(Environment.UserName) && !question.Contains(Environment.MachineName) && !question.Contains("Cookie"), "nothing about the player is sent");
         True(Updates.Ask(Serve("200 OK", File.ReadAllText(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")))).manager.version == Updates.Mine, "our own ports.json works as the online file");
         foreach (var bad in new[] { new[] { "404 Not Found", "" }, new[] { "302 Found\r\nLocation: http://127.0.0.1/x", "" }, new[] { "200 OK", "" }, new[] { "200 OK", "<html>sign in to the hotel's network</html>" }, new[] { "200 OK", "{}" }, new[] { "200 OK", "{\"manager\":null}" }, new[] { "200 OK", "{\"manager\":{\"version\":\"new\"}}" }, new[] { "200 OK", new string(' ', 300000) }, new[] { "", "" } })
@@ -283,16 +300,28 @@ static class Tests
         Json.Write(Path.Combine(kept, "folders.json"), new { gta = gta, games = f }); box = null; return 0;
     }
 
+    /// <summary>Before a release: do the links in ports.json work, and is our CodeWalker.Core still the newest? Asks the real sites, so it is not one of the tests.</summary>
+    static int LinksWork()
+    {
+        var bad = 0; var l = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")).links;
+        Action<string, Func<string>> look = (n, f) => { try { Console.WriteLine("ok   " + n + ": " + f()); } catch (Exception x) { bad++; Console.WriteLine("BAD  " + n + ": " + x.Message); } };
+        Func<string, string> head = a => { var q = (HttpWebRequest)WebRequest.Create(a); q.UserAgent = "PortManager"; using (var r = q.GetResponse()) { if (r.ContentType.StartsWith("text/")) throw new Exception("a page, not a file"); return a + " gives " + Path.GetFileName(r.ResponseUri.AbsolutePath); } };
+        look("Script Hook V", () => "newest version " + Updates.Hook(l.hook)); look("OpenIV", () => head(l.openiv)); look("CodeWalker.Core", () => { var d = Path.Combine(Path.GetTempPath(), "port manager link check"); CodeWalker.Get(d); Directory.Delete(d, true); return "downloaded, and it is the right file"; });
+        look("its newest version", () => { using (var w = new WebClient()) { var all = Json.Parse<Dictionary<string, string[]>>(w.DownloadString("https://api.nuget.org/v3-flatcontainer/codewalker.core/index.json"))["versions"]; if (!CodeWalker.Page.EndsWith("/" + all.Last())) throw new Exception(all.Last() + " is out: try the ports with it, then change Page and Sha in Finder.cs"); return all.Last(); } });
+        return bad;
+    }
+
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "demo") return Demo();
         if (a.Length > 1 && a[0] == "ask") { try { var c = Updates.Ask(a[1]); Console.WriteLine("works: the online file names version " + c.manager.version + " and " + c.ports.Length + " ports"); return 0; } catch (Exception x) { Console.WriteLine("does not work: " + x.Message); return 1; } }
+        if (a.Length > 0 && a[0] == "links") return LinksWork();
         if (a.Length > 0 && a[0] == "sleep") { Thread.Sleep(60000); return 0; }
         if (a.Length > 0 && a[0] == "die") return Die(a);
         if (a.Length > 1 && a[0] == "archive") return Archive(a[1]);
         try
         {
-            var tests = new Action[] { DownloadSeen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen }.ToDictionary(t => t.Method.Name);
+            var tests = new Action[] { DownloadSeen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut }.ToDictionary(t => t.Method.Name);
             foreach (var job in new[] { "play akmash", "play vadertfu", "off -", "uninstall akmash", "install akmash" }) foreach (var open in new[] { true, false }) foreach (var first in new[] { 1, 2, 3 }) { var o = open; var j = job; var f = first; tests["cuts " + f + ", " + j + (o ? "" : ", locked archive")] = () => PowerCuts(o, j, f, 3); }
             if (a.Length > 0) { tests[a[0]](); Console.WriteLine("ok  " + a[0] + ", " + count + " checks"); return 0; }
             // each one in its own process with its own folder, a few at a time, the long ones first

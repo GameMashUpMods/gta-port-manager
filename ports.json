@@ -1,5 +1,6 @@
 {
-  "manager": { "version": "0.2", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["Batman: Arkham Knight Madness is out: download AKMash_1.0.1.zip."] },
+  "manager": { "version": "0.3", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["New button \"Install requirements\": it gets what is missing and guides you through the rest.", "Links to the newest Script Hook V, OpenIV and CodeWalker.Core, and a message when your Script Hook V is old."] },
+  "links": { "hook": "https://www.dev-c.com/gtav/scripthookv/", "openiv": "https://openiv.com/WebIV/guest.php?get=1" },
   "updates": "https://raw.githubusercontent.com/GameMashUpMods/gta-port-manager/main/ports.json",
   "ports": [
     {

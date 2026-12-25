@@ -15,15 +15,15 @@ public class Window : Form
 {
     static readonly Color Back = Color.FromArgb(24, 26, 31), Card = Color.FromArgb(36, 39, 46), Text1 = Color.FromArgb(238, 240, 244), Text2 = Color.FromArgb(176, 182, 194), Blue = Color.FromArgb(48, 102, 190), Line = Color.FromArgb(84, 90, 104),
         Green = Color.FromArgb(112, 214, 138), Red = Color.FromArgb(255, 138, 128), Link = Color.FromArgb(140, 186, 255), Amber = Color.FromArgb(255, 208, 120);
-    const string HookPage = "http://www.dev-c.com/gtav/scripthookv/", OpenIvPage = "https://openiv.com/";
 
-    readonly Catalogue book; readonly Port[] ports; readonly string kept, updates, downloads; Catalogue online; DateTime asked; bool asking; string heard = "not looked for updates yet"; readonly Zips zips; readonly Folders folders; List<string> games; Manager manager; bool busy; string shown;
+    readonly Catalogue book; readonly Port[] ports; readonly string kept, updates, downloads; Catalogue online; string hookOut = "", opened = "", told = ""; bool guided, hookFine, ivFine, libraryFine; DateTime asked; bool asking; string heard = "not looked for updates yet"; readonly Zips zips; readonly Folders folders; List<string> games; Manager manager; bool busy; string shown;
     readonly FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12, 4, 12, 4) };
     readonly Label where = new Label { AutoSize = true, ForeColor = Text2, Margin = new Padding(0, 7, 12, 0) }, say = new Label { AutoSize = true, ForeColor = Text1, Margin = new Padding(0, 7, 12, 0) };
     readonly ProgressBar bar = new ProgressBar { Style = ProgressBarStyle.Marquee, Width = 150, Height = 14, Margin = new Padding(0, 9, 12, 0), Visible = false };
     readonly Label version = new Label { AutoSize = true, ForeColor = Text2, Margin = new Padding(0, 0, 8, 0), UseMnemonic = false };
     readonly FlowLayoutPanel news = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(16, 10, 16, 8), BackColor = Color.FromArgb(30, 58, 104), Visible = false };
-    readonly Button pick, stop; readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 2000 };
+    readonly FlowLayoutPanel guide = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(16, 10, 16, 10), BackColor = Color.FromArgb(30, 74, 58), Visible = false };
+    readonly Button pick, stop, require; readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 2000 };
 
     public Window(string gta, string downloads, string kept, string updates)
     {
@@ -33,17 +33,18 @@ public class Window : Form
         Text = "Port Manager for GTA V story mode"; ClientSize = new Size(980, 640); MinimumSize = new Size(820, 420); StartPosition = FormStartPosition.CenterScreen; AllowDrop = true;
 
         pick = MakeButton("Change folder", false, PickGta); stop = MakeButton("Stop", false, () => { if (manager != null) manager.Cancel(); }); stop.Visible = false;
-        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12, 8, 12, 4) }; top.Controls.Add(where); top.Controls.Add(pick);
+        require = MakeButton("Install requirements", true, () => { guided = true; opened = ""; Step(); }); require.Visible = false; require.Margin = new Padding(8, 0, 0, 8);
+        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12, 8, 12, 4) }; top.Controls.Add(where); top.Controls.Add(pick); top.Controls.Add(require);
         var foot = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12, 6, 12, 10) };
         var work = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0) }; work.Controls.AddRange(new Control[] { bar, say, stop });
         foot.Controls.Add(work); foot.Controls.Add(new Label { AutoSize = true, ForeColor = Amber, Margin = new Padding(0, 4, 0, 0), Text = "Story mode only. Never go into GTA Online while a port is active: switch it off first." });
         var line = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 4, 0, 0) }; line.Controls.Add(version); if (this.updates != "") line.Controls.Add(MakeLink("Check now", AskForUpdates)); foot.Controls.Add(line); ShowVersion();
-        Controls.Add(list); Controls.Add(news); Controls.Add(top); Controls.Add(foot);
+        Controls.Add(list); Controls.Add(guide); Controls.Add(news); Controls.Add(top); Controls.Add(foot);
 
         DragEnter += (o, e) => { if (!busy && e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy; };
         DragDrop += (o, e) => { var f = (string[])e.Data.GetData(DataFormats.FileDrop); BeginInvoke((Action)(() => Dropped(f))); };
         FormClosing += (o, e) => { if (busy) { e.Cancel = true; MessageBox.Show(this, "It is still working. Wait until it is done, or press Stop first.", Text); } };
-        list.Resize += (o, e) => Fit(); Activated += (o, e) => Reload(false); timer.Tick += (o, e) => { Reload(false); if (DateTime.UtcNow - asked > TimeSpan.FromHours(1)) AskForUpdates(); };
+        list.Resize += (o, e) => Fit(); Activated += (o, e) => Reload(false); timer.Tick += (o, e) => { Reload(false); Step(); if (DateTime.UtcNow - asked > TimeSpan.FromHours(1)) AskForUpdates(); };
         Shown += (o, e) => { Open(); timer.Start(); AskForUpdates(); };
     }
     string FoldersFile { get { return Path.Combine(kept, "folders.json"); } }
@@ -85,7 +86,7 @@ public class Window : Form
 
     // ------------------------------------------------------------------------------------------------------------- rows
 
-    class Need { public string name, note, page; public bool ok; public Action pick; }
+    class Need { public string name, note, then, page, again, old = ""; public bool ok; public Action pick; }
 
     /// <summary>Builds the rows again, but only when something on them is different.</summary>
     void Reload(bool always)
@@ -94,9 +95,11 @@ public class Window : Form
         try
         {
             var rows = ports.Select(p => new { p, zip = zips.Newest(p.id), guest = Guest(p), here = manager == null ? null : manager.Get(p.id), active = manager != null && manager.Active == p.id, foreign = manager != null && manager.Foreign(p), latest = online == null ? null : online.ports.FirstOrDefault(o => o.id == p.id) }).ToList();
-            Func<string, bool> has = f => manager != null && File.Exists(Path.Combine(folders.gta, f)); bool hook = has("ScriptHookV.dll") && has("dinput8.dll"), iv = has("OpenIV.asi");
+            Func<string, bool> has = f => manager != null && File.Exists(Path.Combine(folders.gta, f)); bool hook = has("ScriptHookV.dll") && has("dinput8.dll"), iv = has("OpenIV.asi"); var links = (online ?? book).links;
+            var hookOld = hook && hookOut != "" && Finder.Older(Path.Combine(folders.gta, "ScriptHookV.dll"), hookOut) ? "is old, version " + hookOut + " is out:" : "";
             var library = CodeWalker.Find(downloads, kept); if (manager != null) manager.Library = library ?? "";
-            var now = string.Join("|", rows.Select(r => r.p.id + (r.zip == null ? "" : r.zip.zip + r.zip.version) + r.guest + (r.here == null ? "" : r.here.version) + r.active + r.foreign + (r.latest == null ? "" : r.latest.version + r.latest.page))) + hook + iv + (library != null) + folders.gta;
+            hookFine = hook && hookOld == ""; ivFine = iv; libraryFine = library != null; require.Visible = manager != null && !(hookFine && ivFine && libraryFine);
+            var now = string.Join("|", rows.Select(r => r.p.id + (r.zip == null ? "" : r.zip.zip + r.zip.version) + r.guest + (r.here == null ? "" : r.here.version) + r.active + r.foreign + (r.latest == null ? "" : r.latest.version + r.latest.page))) + hook + hookOld + iv + links.hook + links.openiv + (library != null) + folders.gta;
             if (now == shown && !always) return;
             shown = now; list.SuspendLayout(); foreach (var c in list.Controls.Cast<Control>().ToList()) c.Dispose();
             foreach (var r in rows)
@@ -104,9 +107,9 @@ public class Window : Form
                 var p = r.p;
                 list.Controls.Add(Row(p, r.zip, r.here, r.active, r.foreign, r.guest, r.latest, new[] {
                     new Need { ok = manager != null, name = "GTA V Legacy", note = "choose its folder above" },
-                    new Need { ok = hook, name = "Script Hook V", note = "get it, with its dinput8.dll", page = HookPage },
-                    new Need { ok = iv, name = "OpenIV.asi", note = "get OpenIV, then Tools > ASI Manager", page = OpenIvPage },
-                    new Need { ok = library != null, name = "CodeWalker.Core", note = "download it, and leave it in your Downloads folder", page = CodeWalker.Page },
+                    new Need { ok = hook, name = "Script Hook V", note = "download it", then = "On that page click Download. Copy ScriptHookV.dll and dinput8.dll from the zip's bin folder into your GTA V folder. The HOW_TO_INSTALL note in the zip says more.", page = links.hook, again = "open its download page", old = hookOld },
+                    new Need { ok = iv, name = "OpenIV.asi", note = "download OpenIV", then = "Install and open it, choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI.", page = links.openiv, again = "download the newest version" },
+                    new Need { ok = library != null, name = "CodeWalker.Core", note = "download it", then = "Leave the file in your Downloads folder, the program finds it there.", page = CodeWalker.Page, again = "download it again" },
                     new Need { ok = r.guest != null, name = "Your own " + p.game.name, note = "choose its folder", pick = () => PickGuest(p) } }));
             }
             Fit(); list.ResumeLayout();
@@ -144,10 +147,11 @@ public class Window : Form
         foreach (var n in needs)
         {
             var line = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0), WrapContents = false };
-            line.Controls.Add(new Label { Text = (n.ok ? "✓  " : "✗  ") + n.name + (n.ok ? "" : " missing:"), ForeColor = n.ok ? Green : Red, AutoSize = true, Margin = new Padding(0, 0, 6, 0), AccessibleName = n.name + (n.ok ? ": found" : ": missing"), UseMnemonic = false });
+            line.Controls.Add(new Label { Text = (n.old != "" ? "!  " : n.ok ? "✓  " : "✗  ") + n.name + (n.old != "" ? " " + n.old : n.ok ? "" : " missing:"), ForeColor = n.old != "" ? Amber : n.ok ? Green : Red, AutoSize = true, Margin = new Padding(0, 0, 6, 0), AccessibleName = n.name + (n.old != "" ? ": " + n.old : n.ok ? ": found" : ": missing"), UseMnemonic = false });
             if (!n.ok && (n.page ?? "") == "" && n.pick == null) line.Controls.Add(new Label { Text = n.note, ForeColor = Text2, AutoSize = true, Margin = new Padding(0) });
-            else if (!n.ok) { var need = n; line.Controls.Add(MakeLink(n.note, need.pick ?? (() => Browse(need.page)))); }
+            else if (!n.ok || n.page != null) { var need = n; line.Controls.Add(MakeLink(n.ok && n.old == "" ? n.again : n.note, need.pick ?? (() => Browse(need.page)))); }
             mid.Controls.Add(line);
+            if (n.then != null && (!n.ok || n.old != "")) mid.Controls.Add(new Label { Text = n.then, ForeColor = Text2, AutoSize = true, Margin = new Padding(Px(18), 0, 0, 6), UseMnemonic = false, Tag = "wrap" });
         }
 
         var right = Stack(); right.Margin = new Padding(10, 0, 0, 0); row.Controls.Add(right, 2, 0);
@@ -163,7 +167,7 @@ public class Window : Form
         if (newer) right.Controls.Add(MakeButton("Update to " + zip.version, true, install, ready));
         if (outNow && page != "") right.Controls.Add(MakeButton("Get version " + latest.version, true, () => Browse(page)));
         if (here != null) right.Controls.Add(MakeButton("Uninstall", false, () => { if (MessageBox.Show(this, "Take " + p.name + " out of the GTA folder? Your settings for it are kept for the next time.", Text, MessageBoxButtons.OKCancel) == DialogResult.OK) Do(p.name + " is uninstalled.", m => m.Uninstall(p.id)); }));
-        if (!ready && (here != null || zip != null) && !active) right.Controls.Add(new Label { Text = "First get what is\nmarked with ✗", ForeColor = Text2, AutoSize = true, Margin = new Padding(0, 4, 0, 0) });
+        if (!ready && (here != null || zip != null) && !active) right.Controls.Add(new Label { Text = hookFine && ivFine && libraryFine ? "First get what is\nmarked with ✗" : "First press \"Install\nrequirements\" at the top", ForeColor = Text2, AutoSize = true, Margin = new Padding(0, 4, 0, 0) });
         return row;
     }
     static FlowLayoutPanel Stack() { return new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Margin = new Padding(0) }; }
@@ -199,6 +203,65 @@ public class Window : Form
     }
     static void Browse(string page) { Process.Start(page); }
 
+    // ----------------------------------------------------------------------------------------------------- requirements
+
+    /// <summary>"Install requirements": does the next thing that is missing, and looks again every two seconds until all is there. What the makers leave to the player
+    /// (the Download button of Script Hook V, OpenIV's own ASI Manager) is opened and explained; the rest goes by itself.</summary>
+    void Step()
+    {
+        if (!guided || busy || manager == null) return;
+        try
+        {
+            var links = (online ?? book).links;
+            if (!libraryFine)
+            {
+                if (opened == "library") { EndGuide(); return; }  // it did not work, and the player was told why
+                opened = "library"; Tell("CodeWalker.Core", "It is being downloaded."); Do("CodeWalker.Core is ready.", m => CodeWalker.Get(kept));
+            }
+            else if (!hookFine)
+            {
+                var zip = Finder.HookZip(downloads, hookOut);
+                if (zip != null)
+                {
+                    if (opened == zip) { EndGuide(); return; }
+                    opened = zip; busy = true; bool yes; Activate();
+                    try { yes = MessageBox.Show(this, "Put Script Hook V from this file into your GTA V folder?\n\n" + zip + "\n\nGo on only if you downloaded it from dev-c.com, the page of its maker.", Text, MessageBoxButtons.OKCancel) == DialogResult.OK; } finally { busy = false; }
+                    if (yes) Do("Script Hook V is in your GTA V folder.", m => m.PutHook(zip)); else EndGuide();
+                    return;
+                }
+                Tell("Script Hook V: click \"Download\" on the page that opened", "Save the zip in your Downloads folder and leave it there. This program sees it and does the rest.");
+                if (opened != "hook") { opened = "hook"; Browse(links.hook); }
+            }
+            else if (!ivFine)
+            {
+                var exe = Finder.OpenIv();
+                if (exe == null || Process.GetProcessesByName("ovisetup").Length > 0)
+                {
+                    Tell("OpenIV: open the downloaded ovisetup.exe", "Your browser is downloading it. Open it when it is there and go through its few steps. This program sees when it is done.");
+                    if (exe == null && opened != "setup") { opened = "setup"; Browse(links.openiv); }
+                    return;
+                }
+                Tell("OpenIV.ASI: install it inside OpenIV", "In OpenIV choose Grand Theft Auto V for Windows and, if it asks, your GTA V folder. Then open Tools > ASI Manager and press Install at \"OpenIV.ASI\".");
+                if (opened != "openiv") { opened = "openiv"; if (Process.GetProcessesByName("OpenIV").Length == 0) Process.Start(exe); }
+            }
+            else
+            {
+                guided = false; Tell("All requirements are there", "Now install the mod: download its zip, leave it in your Downloads folder, and press Install below. If GTA V starts with BattlEye and the mod does not load, read the HOW_TO_INSTALL note in the zip of Script Hook V.");
+            }
+        }
+        catch (Exception x) { EndGuide(); Fault(x); }
+    }
+    void EndGuide() { guided = false; Tell("", ""); }
+    void Tell(string head, string text)
+    {
+        if (told == head) return;
+        told = head; foreach (var c in guide.Controls.Cast<Control>().ToList()) c.Dispose();
+        guide.Visible = head != ""; if (head == "") return;
+        guide.Controls.Add(new Label { Text = head, Font = new Font("Segoe UI Semibold", 11f), AutoSize = true, Margin = new Padding(0, 0, 0, 2), UseMnemonic = false });
+        guide.Controls.Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(Px(780), 0), Margin = new Padding(0, 0, 0, 4), UseMnemonic = false });
+        guide.Controls.Add(MakeLink(guided ? "Stop" : "Close", EndGuide));
+    }
+
     // ---------------------------------------------------------------------------------------------------------- updates
 
     /// <summary>At the start, every hour, and when the player asks. No connection is no reason for a message box.</summary>
@@ -207,6 +270,7 @@ public class Window : Form
         if (updates == "" || asking) return;
         asking = true; asked = DateTime.UtcNow; heard = "looking for updates"; ShowVersion();
         try { online = await Task.Run(() => Updates.Ask(updates)); heard = ""; } catch (Exception) { heard = "could not look for updates, is there a connection?"; }
+        try { hookOut = await Task.Run(() => Updates.Hook((online ?? book).links.hook)); } catch (Exception) { }  // the link to the page is there all the same
         asking = false; if (IsDisposed) return;
         ShowVersion(); Reload(false);
     }
@@ -228,9 +292,9 @@ public class Window : Form
     /// <summary>Runs one step beside the window. The buttons are off until it is done.</summary>
     async void Do(string done, Action<Manager> step, bool canStop = false)
     {
-        busy = bar.Visible = true; stop.Visible = canStop; pick.Enabled = false; foreach (var b in Buttons(list)) b.Enabled = false; say.Text = "Working"; Exception fault = null; var m = manager;
+        busy = bar.Visible = true; stop.Visible = canStop; pick.Enabled = require.Enabled = false; foreach (var b in Buttons(list)) b.Enabled = false; say.Text = "Working"; Exception fault = null; var m = manager;
         try { await Task.Run(() => step(m)); } catch (Exception x) { fault = x; }
-        busy = bar.Visible = stop.Visible = false; pick.Enabled = true; say.Text = fault == null ? done : "Not done."; Reload(true);
+        busy = bar.Visible = stop.Visible = false; pick.Enabled = require.Enabled = true; say.Text = fault == null ? done : "Not done."; Reload(true);
         if (fault != null) Fault(fault);
     }
     void Fault(Exception x)
