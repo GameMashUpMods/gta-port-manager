@@ -6,4 +6,4 @@ using System.Runtime.Versioning;
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 /// <summary>Raise this and "manager" > "version" in ports.json together; a test compares them.</summary>
-public static class Build { public const string Version = "0.3"; }
+public static class Build { public const string Version = "0.4"; }

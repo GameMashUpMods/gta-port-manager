@@ -108,7 +108,7 @@ public class Window : Form
                 list.Controls.Add(Row(p, r.zip, r.here, r.active, r.foreign, r.guest, r.latest, new[] {
                     new Need { ok = manager != null, name = "GTA V Legacy", note = "choose its folder above" },
                     new Need { ok = hook, name = "Script Hook V", note = "download it", then = "On that page click Download. Copy ScriptHookV.dll and dinput8.dll from the zip's bin folder into your GTA V folder. The HOW_TO_INSTALL note in the zip says more.", page = links.hook, again = "open its download page", old = hookOld },
-                    new Need { ok = iv, name = "OpenIV.asi", note = "download OpenIV", then = "Install and open it, choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI.", page = links.openiv, again = "download the newest version" },
+                    new Need { ok = iv, name = "OpenIV.asi", note = "download OpenIV", then = "Open ovisetup.exe in your Downloads folder and install it. In OpenIV choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI.", page = links.openiv, again = "download the newest version" },
                     new Need { ok = library != null, name = "CodeWalker.Core", note = "download it", then = "Leave the file in your Downloads folder, the program finds it there.", page = CodeWalker.Page, again = "download it again" },
                     new Need { ok = r.guest != null, name = "Your own " + p.game.name, note = "choose its folder", pick = () => PickGuest(p) } }));
             }
@@ -237,11 +237,11 @@ public class Window : Form
                 var exe = Finder.OpenIv();
                 if (exe == null || Process.GetProcessesByName("ovisetup").Length > 0)
                 {
-                    Tell("OpenIV: open the downloaded ovisetup.exe", "Your browser is downloading it. Open it when it is there and go through its few steps. This program sees when it is done.");
+                    Tell("OpenIV: open the downloaded ovisetup.exe", "1.  Your browser is downloading it. Open ovisetup.exe in your Downloads folder.\n2.  If Windows warns you, go on only if the file came from openiv.com: \"More info\", then \"Run anyway\".\n3.  Click through until it is installed. This program sees that and shows what comes next.");
                     if (exe == null && opened != "setup") { opened = "setup"; Browse(links.openiv); }
                     return;
                 }
-                Tell("OpenIV.ASI: install it inside OpenIV", "In OpenIV choose Grand Theft Auto V for Windows and, if it asks, your GTA V folder. Then open Tools > ASI Manager and press Install at \"OpenIV.ASI\".");
+                Tell("OpenIV.ASI: install it inside OpenIV", "1.  In OpenIV choose Grand Theft Auto V for Windows.\n2.  If it asks where the game is, press Browse... and choose this folder:  " + folders.gta + "\n3.  In the menu at the top click Tools, then ASI Manager.\n4.  Next to OpenIV.ASI press Install. Leave the other things in that list alone.\nThis program sees when it is done. You can close OpenIV then.");
                 if (opened != "openiv") { opened = "openiv"; if (Process.GetProcessesByName("OpenIV").Length == 0) Process.Start(exe); }
             }
             else
