@@ -24,7 +24,7 @@ It holds no files of any game. Each port builds its files on your PC from your o
 
 1. Download `PortManager_0.2.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Get what is marked with ✗. The links open the makers' own pages.
-3. Download a port, for example `AKMash_1.0.0.zip` (Batman). Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
+3. Download a port, for example `AKMash_1.0.1.zip` (Batman). Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
 

@@ -13,12 +13,13 @@ import sys
 import zipfile
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 HERE = Path(__file__).resolve().parent
 MANAGER = HERE.parents[1]
-MODS = MANAGER.parent
+MODS = MANAGER.parents[1] / "Claude Game Ports"
 BATMAN, VADER = MODS / "Arkham Knight - GTA 5 Mash", MODS / "darth vader - gta 5 mash"
 CANDIDATE = BATMAN / ".research" / "release_candidate_2026-12-24"
+PLUGIN = BATMAN / ".research" / "release_1.0.1" / "AKMash.asi"   # the candidate's, with the original's own stereo mix
 OUT = MANAGER / "bin" / "packages"
 SNDFILE = Path(os.environ.get("AK_SNDFILE", MANAGER / "bin/sndfile"))   # the official build of libsndfile: sndfile.dll and its licence
 UMODEL = Path(os.environ.get("AK_UMODEL", MANAGER / "bin/umodel"))      # Gildor's umodel, as downloaded
@@ -50,7 +51,10 @@ EDITS = [
     ("ak/build_audio.py", "        if p.stderr: m['warning'] = p.stderr.decode(errors='replace').strip()[:200]\n", ""),
     ("ak/build_audio.py", "x = x.reshape(-1, m['channels'])[:, ORDER.get(m['channels'], slice(None))]; ", ""),
     ("ak/build_audio.py", "import defaults as D\n", "import defaults as D, snd\n"),
+    # 1.0.1: the deep bass layers came out silent
+    ("ak/build_audio.py", "        y=int.from_bytes(x,'little'); m=y&((1<<mb)-1)", "        if b0==b1: assert not x or not x[0]&1; out.append(page([x],min(g,total) if i+1==len(pk) else g,seq,4 if i+1==len(pk) else 0)); seq+=1; continue  # files with one block size (deep bass, 6 kHz) keep whole Vorbis packets\n        y=int.from_bytes(x,'little'); m=y&((1<<mb)-1)"),
     ("ak/build_music.py", "p = subprocess.run(['ffmpeg', '-v', 'error', '-threads', '1', '-i', '-', '-f', 'f32le', '-'], input=ogg, capture_output=True); assert not p.stderr, (i, p.stderr[:200])\n    x = np.frombuffer(p.stdout, '<f4').reshape(-1, m['channels']); ", "x = snd.vorbis(ogg); "),
+    ("ak/build_music.py", "    if how == 'loop': x =", "    if m['mask'] == 8: x = x * 0  # subwoofer only (thunder): the original leaves it out of its stereo mix, and score.h mixes in stereo\n    if how == 'loop': x ="),
     ("ak/build_music.py", "import numpy as np, build_audio as BA, ", "import numpy as np, snd, build_audio as BA, "),
 ]
 
@@ -153,7 +157,7 @@ def main():
     conv = work / "converter"
     conv.mkdir(parents=True)
     (work / "gta").mkdir()
-    shutil.copy2(CANDIDATE / "mod" / "build" / "AKMash.asi", work / "gta")
+    shutil.copy2(PLUGIN, work / "gta")
     (work / "port.json").write_text(json.dumps({"id": "akmash", "version": VERSION, "converter": "convert.cmd"}, indent=1), encoding="utf-8")
     (work / "README.txt").write_text((HERE / "README.txt").read_text(encoding="utf-8").replace("@VERSION@", VERSION), encoding="utf-8")
     converter(conv)

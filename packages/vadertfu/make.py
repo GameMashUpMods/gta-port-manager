@@ -14,7 +14,7 @@ from pathlib import Path
 VERSION = "1.0.1"
 HERE = Path(__file__).resolve().parent
 MANAGER = HERE.parents[1]
-VADER = MANAGER.parent / "darth vader - gta 5 mash"
+VADER = MANAGER.parents[1] / "Claude Game Ports" / "darth vader - gta 5 mash"
 SITE = VADER / ".research" / "venv_inst" / "Lib" / "site-packages"
 OUT = MANAGER / "bin" / "packages"
 TOOLS = ["gta/build_audio.py", "gta/build_dlc.py", "gta/build_hud_ytd.py", "gta/build_ped.py", "gta/build_saber.py",
