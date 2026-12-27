@@ -63,7 +63,7 @@ public static class Updates
     /// <summary>The zip of a new version, checked.</summary>
     public static MemoryStream Get(About latest)
     {
-        MemoryStream m; try { m = Download(Home + latest.version + "/PortManager_" + latest.version + ".zip", 16 << 20); }
+        MemoryStream m; try { m = Download(Home + latest.version + "/PortManager_" + latest.version + ".zip", 64 << 20); }
         catch (WebException x) { throw new Refused("Version " + latest.version + " could not be downloaded: " + x.Message + "\n\nNothing was changed. Try again later, or get it from the download page."); }
         if (latest.sha == "" || CodeWalker.Hash(m.ToArray()) != latest.sha) throw new Refused("The download is not the file that was expected. It was thrown away and nothing was changed. Try again later, or get it from the download page.");
         return m;

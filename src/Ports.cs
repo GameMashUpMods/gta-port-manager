@@ -15,9 +15,9 @@ public class Game { public string name = "", file = ""; }
 
 public class Port
 {
-    public string id = "", name = "", text = "", picture = "", version = "", page = "", pack = "";
+    public string id = "", name = "", text = "", version = "", page = "", pack = "";
     public Game game = new Game();
-    public string[] files = { }, settings = { }, written = { };
+    public string[] files = { }, settings = { }, written = { }, shots = { };  // shots: the names of the photos in media\(id)
     public Dictionary<string, int> limits = new Dictionary<string, int>();
 
     public IEnumerable<string> All { get { return files.Concat(settings).Concat(written); } }

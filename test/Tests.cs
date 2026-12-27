@@ -245,7 +245,7 @@ static class Tests
         var zip = Path.Combine(root, "bin", "release for GitHub", "PortManager_" + Updates.Mine + ".zip"); Directory.CreateDirectory(Path.GetDirectoryName(zip)); File.Delete(zip);
         using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
         {
-            foreach (var f in new[] { @"bin\PortManager.exe", "README.md", @"pictures\akmash.jpg", @"pictures\vadertfu.jpg" }) z.CreateEntryFromFile(Path.Combine(root, f), "Port Manager/" + f.Replace(@"bin\", "").Replace('\\', '/'));
+            foreach (var f in new[] { @"bin\PortManager.exe", "README.md" }.Concat(Directory.GetFiles(Path.Combine(root, "media"), "*", SearchOption.AllDirectories).Select(f => f.Substring(root.Length).TrimStart((char)92)))) z.CreateEntryFromFile(Path.Combine(root, f), "Port Manager/" + f.Replace(@"bin\", "").Replace('\\', '/'));
             using (var w = new StreamWriter(z.CreateEntry("Port Manager/ports.json").Open())) w.Write(text);
         }
         var sha = CodeWalker.Hash(File.ReadAllBytes(zip)); File.WriteAllText(list, text.Replace("\"sha\": \"\"", "\"sha\": \"" + sha + "\"")); Console.WriteLine(zip + "\r\n" + sha); return 0;

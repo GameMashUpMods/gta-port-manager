@@ -44,7 +44,7 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 
 ## Use
 
-1. Download `PortManager_0.6.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.7.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
    - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
@@ -53,8 +53,13 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
 
+A short film and photos of every port show what you can do with it: slide them, or press the arrows. The film has no sound.
+
+![Two of the three themes: Hearth and Moss](docs/themes.png)
+
 | Button | What it does |
 |---|---|
+| The gear, top right | choose a theme: Harbour (blue), Hearth (brown) or Moss (green) |
 | Switch off | takes the port out of the game, it stays installed |
 | Uninstall | removes it. The GTA folder is then as it was before. Your settings are kept in case you install it again |
 
@@ -100,7 +105,7 @@ The file is [ports.json](ports.json) on this page.
 ## Build it yourself
 
 The program is small and not packed. `build.cmd` makes the same `PortManager.exe` from this source with the C# compiler that is part of Windows; nothing
-has to be installed. `test\run.cmd` runs the tests on a made-up GTA folder. `test\demo.cmd` opens the window on a pretend GTA folder, to look
+has to be installed. `test\run.cmd` runs the tests on a made-up GTA folder, `test\look.cmd` the test of the window. `test\demo.cmd` opens the window on a pretend GTA folder, to look
 around without touching your game.
 
 [PACKAGE.md](PACKAGE.md) describes what is inside a port's zip.

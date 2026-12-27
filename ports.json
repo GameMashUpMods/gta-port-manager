@@ -1,5 +1,5 @@
 {
-  "manager": { "version": "0.6", "sha": "88f747004dfec38a56f5691900ef1ede37402bc8f3d7ff71c2584a5291ab2846", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["New button \"Update now\": from this version on the program updates itself and starts again, without a visit to the download page.", "New button \"Choose the zip\": keep the mod's zip in any folder you like and pick it yourself. The program no longer looks for it in your Downloads folder.", "OpenIV is explained step by step, from the downloaded file to the last click.", "New button \"Install requirements\": it gets what is missing and guides you through the rest.", "Links to the newest Script Hook V, OpenIV and CodeWalker.Core, and a message when your Script Hook V is old."] },
+  "manager": { "version": "0.7", "sha": "be17d3e1290860124a2501d460f2a0c5867875039ab6a33551415dd81b15a64f", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["A new look with three themes to choose from: press the gear at the top right.", "A short film and photos of every mod: see what you can do before you install it.", "The Install button shows how far it is.", "New button \"Update now\": from this version on the program updates itself and starts again, without a visit to the download page."] },
   "links": { "hook": "https://www.dev-c.com/gtav/scripthookv/", "openiv": "https://openiv.com/WebIV/guest.php?get=1" },
   "updates": "https://raw.githubusercontent.com/GameMashUpMods/gta-port-manager/main/ports.json",
   "ports": [
@@ -7,7 +7,7 @@
       "id": "akmash",
       "name": "Batman: Arkham Knight Madness",
       "text": "Play as Batman or one of seven others in GTA V story mode: Freeflow fights, grapnel and glide, gadgets, the Batmobile.",
-      "picture": "pictures/akmash.jpg",
+      "shots": ["The Dark Knight", "Freeflow fights", "Glide into the Batmobile", "Fear Takedown", "Battle mode", "Grapnel"],
       "version": "1.0.2",
       "page": "https://github.com/GameMashUpMods/gta-port-manager/releases",
       "game": { "name": "Batman: Arkham Knight", "file": "Binaries/Win64/BatmanAK.exe" },
@@ -21,7 +21,7 @@
       "id": "vadertfu",
       "name": "Darth Vader (The Force Unleashed)",
       "text": "Play as Darth Vader in GTA V story mode: Force Grip, Push, Choke and Crush, saber combos, saber throw, Force jumps.",
-      "picture": "pictures/vadertfu.jpg",
+      "shots": ["Lightsaber combos", "Force Repulse", "Force Grip", "Saber throw", "Force Choke", "Force jump"],
       "version": "1.0.1",
       "page": "https://github.com/GameMashUpMods/gta-port-manager/releases",
       "game": { "name": "Star Wars: The Force Unleashed", "file": "SWTFU.exe" },

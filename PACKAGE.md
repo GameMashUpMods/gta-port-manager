@@ -27,6 +27,13 @@ README.txt, LICENSES\, source ...    allowed, not installed
 - Never put in an `update.rpf`, a `dlclist.xml` or a `gameconfig.xml`. The manager makes those changes, from `pack` and `limits` in `ports.json`.
 - No packed .exe (PyInstaller and the like): virus scanners often take them for something bad.
 
+## The film and the photos
+
+They belong to the manager, not to the port's zip: `media\<id>\film.mp4` and `media\<id>\1.jpg`, `2.jpg` ... The same for every port:
+
+- The film: 10 different moves, 3 seconds each, 30 seconds in all. No sound, no text, no map or bars of the game in the picture. 960 x 540, about 5 MB.
+- 6 photos, 960 x 540. Their names are `shots` in `ports.json`, in the same order. The first one is also the small picture in lists.
+
 ## The converter
 
 It gets everything through environment variables, and is started in its own folder, without a window.
@@ -40,7 +47,7 @@ In both steps `PORT_CODEWALKER` is the player's own `CodeWalker.Core.dll`, versi
 
 - **Never write to `PORT_GTA` or `PORT_GAME`.** Temporary files go to the temp folder or its own folder.
 - End with 0 if all went well, with another number if not. The last line it prints is then shown to the player, so make it a plain sentence.
-- Every line it prints is shown in the window while it works (UTF-8). Print one now and then.
+- Every line it prints is shown in the window while it works (UTF-8). Print one now and then. A line like `[3/12] Building the model` also moves the Install button to that part of the way.
 - Never wait for a key. It can be stopped at any time.
 
 For `open` there is `cwtool open <PORT_GTA> <PORT_FILE>`. The manager checks the result and installs nothing if it cannot read it.
