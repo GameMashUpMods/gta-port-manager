@@ -100,9 +100,7 @@ public static class CodeWalker
     /// <summary>Downloads the package and takes the dll out of it.</summary>
     public static void Get(string kept)
     {
-        var q = (HttpWebRequest)WebRequest.Create(Page); q.UserAgent = "PortManager"; q.Timeout = q.ReadWriteTimeout = 30000; var m = new MemoryStream();
-        using (var a = q.GetResponse()) using (var s = a.GetResponseStream()) { var b = new byte[65536]; for (int n; (n = s.Read(b, 0, b.Length)) > 0 && m.Length < 16 << 20; ) m.Write(b, 0, n); }
-        if (!Take(m, Path.Combine(kept, "CodeWalker.Core.dll"))) throw new Refused("The download of CodeWalker.Core is not the file that was expected. It was thrown away.");
+        if (!Take(Updates.Download(Page, 16 << 20), Path.Combine(kept, "CodeWalker.Core.dll"))) throw new Refused("The download of CodeWalker.Core is not the file that was expected. It was thrown away.");
     }
     static bool Take(Stream package, string dll)
     {
@@ -113,7 +111,8 @@ public static class CodeWalker
             Directory.CreateDirectory(Path.GetDirectoryName(dll)); File.WriteAllBytes(dll, m.ToArray()); return true;
         }
     }
-    static bool Fits(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant() == Sha; }
+    static bool Fits(byte[] b) { return Hash(b) == Sha; }
+    public static string Hash(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant(); }
 }
 
 /// <summary>The zip the player chose for each port. A zip is opened once; after that only its size and time are looked at.</summary>

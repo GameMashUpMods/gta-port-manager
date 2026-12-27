@@ -44,7 +44,7 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 
 ## Use
 
-1. Download `PortManager_0.5.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.6.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
    - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
@@ -87,11 +87,13 @@ limits are in there. Switching takes the old ones out first.
 ## Updates
 
 At the start and every hour while it is open, the program reads one small text file on the internet. It then shows its own version, the newest one and
-what is new, and says at a port when a newer version of it is out. The button opens the download page. The links to Script Hook V and OpenIV are in that
+what is new, and says at a port when a newer version of it is out. Press **Update now** and the program gets its new version,
+replaces itself and starts again. Installed ports and settings stay. The mods themselves you still download from their page. The links to Script Hook V and OpenIV are in that
 file too, so a moved page is put right for everybody. After that it reads the page of Script Hook V, to see which version is the newest.
 
-It downloads and replaces nothing by itself, and sends nothing about you. Only when you press "Install requirements" it downloads one file, CodeWalker.Core
-from nuget.org, and takes it only if it is exactly the tested one. (Like every website, GitHub and dev-c.com see that somebody asked.) Without a connection it only says so in the bottom line.
+It downloads and replaces nothing without a click, and sends nothing about you. "Update now" gets the zip of the new version from the Releases of this page, and takes it only if it
+is exactly the file that was published. If a file cannot be replaced, the old version stays. "Install requirements" downloads one file, CodeWalker.Core from nuget.org, and takes it
+only if it is exactly the tested one. (Like every website, GitHub and dev-c.com see that somebody asked.) Without a connection it only says so in the bottom line.
 
 The file is [ports.json](ports.json) on this page.
 

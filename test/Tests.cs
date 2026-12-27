@@ -218,6 +218,39 @@ static class Tests
         return "http://127.0.0.1:" + ((IPEndPoint)l.LocalEndpoint).Port + "/ports.json";
     }
 
+    static void ProgramRenewed()
+    {
+        Fresh(); var here = Path.Combine(box, "program"); Func<string, string> at = f => Path.Combine(here, f); Func<string> all = () => string.Join("|", Directory.GetFiles(here, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).Select(f => f.Substring(here.Length) + "=" + File.ReadAllText(f)));
+        Put(at("ports.json"), "old list"); Put(at("pictures/a.jpg"), "old picture"); Put(at("my notes.txt"), "mine"); Directory.CreateDirectory(here); File.Copy(Environment.ExpandEnvironmentVariables(@"%SystemRoot%\System32\PING.EXE"), at("PortManager.exe"));
+        var zip = Zip("PortManager_9.0.zip", "Port Manager/PortManager.exe=new program", "Port Manager/ports.json=new list", "Port Manager/pictures/a.jpg=new picture", "Port Manager/pictures/b.jpg=another"); var sha = CodeWalker.Hash(File.ReadAllBytes(zip));
+        Directory.CreateDirectory(Path.Combine(down, "9.0")); File.Copy(zip, Path.Combine(down, "9.0", "PortManager_9.0.zip")); Updates.Home = new Uri(down + "\\").AbsoluteUri; var before = all();
+        Refuses(() => Updates.Get(new About { version = "9.0", sha = new string('0', 64) }), "not the file", "another file than the published one"); Refuses(() => Updates.Get(new About { version = "9.0" }), "not the file", "no check sum"); Refuses(() => Updates.Get(new About { version = "9.1", sha = sha }), "could not be downloaded", "no such version");
+        foreach (var bad in new[] { "Port Manager/../../evil.txt=x", "elsewhere/a.txt=x", "Port Manager/readme.txt=no program" }) using (var s = File.OpenRead(Zip("bad.zip", bad.StartsWith("Port Manager/r") ? bad : "Port Manager/PortManager.exe=x", bad.StartsWith("Port Manager/r") ? "Port Manager/b=x" : bad))) try { Updates.Put(s, here); throw new Exception("FAILED: took " + bad); } catch (Refused) { count++; }
+        True(all() == before && !File.Exists(Path.Combine(box, "evil.txt")), "nothing was changed by those");
+        using (var held = File.Open(at("ports.json"), FileMode.Open, FileAccess.Read, FileShare.Read)) try { Updates.Put(Updates.Get(new About { version = "9.0", sha = sha }), here); throw new Exception("FAILED: replaced a locked file"); } catch (IOException) { count++; }
+        True(all() == before, "a file in use: the whole old version is back");
+        using (var p = Process.Start(new ProcessStartInfo(at("PortManager.exe"), "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true }))
+        {
+            Updates.Put(Updates.Get(new About { version = "9.0", sha = sha }), here); True(!p.HasExited, "it was running all the time"); True(Updates.Tidy(here) && Directory.Exists(at("PortManager.update")), "the running old one cannot be thrown away yet"); p.Kill(); p.WaitForExit();
+        }
+        for (var i = 0; i < 20 && Directory.Exists(at("PortManager.update")); i++) { Updates.Tidy(here); Thread.Sleep(100); }
+        True(all() == @"\PortManager.exe=new program|\my notes.txt=mine|\pictures\a.jpg=new picture|\pictures\b.jpg=another|\ports.json=new list", "the new version, and other files untouched"); True(!Updates.Tidy(here), "nothing left over");
+        var c = "{\"manager\":{\"version\":\"9.0\",\"sha\":\"" + sha + "\"},\"ports\":[]}"; True(Updates.Ask(Serve("200 OK", c)).manager.sha == sha, "the check sum is read"); True(Updates.Ask(Serve("200 OK", c.Replace(sha, "../x"))).manager.sha == "" && Updates.Ask(Serve("200 OK", c.Replace("\"" + sha + "\"", "null"))).manager.sha == "", "a wrong one is none");
+    }
+
+    /// <summary>The zip of the program for a release, and its check sum into ports.json. The ports.json inside the zip has none: it cannot hold its own.</summary>
+    static int Pack()
+    {
+        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Self), "..")); var list = Path.Combine(root, "ports.json"); var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(list), "\"sha\": \"[0-9a-f]*\"", "\"sha\": \"\"");
+        var zip = Path.Combine(root, "bin", "release for GitHub", "PortManager_" + Updates.Mine + ".zip"); Directory.CreateDirectory(Path.GetDirectoryName(zip)); File.Delete(zip);
+        using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
+            foreach (var f in new[] { @"bin\PortManager.exe", "README.md", @"pictures\akmash.jpg", @"pictures\vadertfu.jpg" }) z.CreateEntryFromFile(Path.Combine(root, f), "Port Manager/" + f.Replace(@"bin\", "").Replace('\\', '/'));
+            using (var w = new StreamWriter(z.CreateEntry("Port Manager/ports.json").Open())) w.Write(text);
+        }
+        var sha = CodeWalker.Hash(File.ReadAllBytes(zip)); File.WriteAllText(list, text.Replace("\"sha\": \"\"", "\"sha\": \"" + sha + "\"")); Console.WriteLine(zip + "\r\n" + sha); return 0;
+    }
+
     static void HookPut()
     {
         Fresh(); File.Delete(G("ScriptHookV.dll")); File.Delete(G("dinput8.dll")); True(Finder.HookZip(down, "") == null && Finder.HookZip(Path.Combine(box, "no such folder"), "") == null, "no Script Hook V yet"); File.WriteAllText(Path.Combine(down, "ScriptHookV_4000.0_1.0.zip"), "PK half a download"); Zip("ScriptHookV_SDK_9999.0.zip", "bin/ScriptHookV.dll=sdk", "bin/dinput8.dll=sdk"); Zip("ScriptHookV_3999.0_1.0.zip", "other=x");
@@ -315,14 +348,15 @@ static class Tests
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "demo") return Demo();
-        if (a.Length > 1 && a[0] == "ask") { try { var c = Updates.Ask(a[1]); Console.WriteLine("works: the online file names version " + c.manager.version + " and " + c.ports.Length + " ports"); return 0; } catch (Exception x) { Console.WriteLine("does not work: " + x.Message); return 1; } }
+        if (a.Length > 1 && a[0] == "ask") { try { var c = Updates.Ask(a[1]); Console.WriteLine("works: the online file names version " + c.manager.version + " and " + c.ports.Length + " ports"); if (c.manager.sha != "") Console.WriteLine("works: \"Update now\" gets the right zip, " + Updates.Get(c.manager).Length + " bytes"); return 0; } catch (Exception x) { Console.WriteLine("does not work: " + x.Message); return 1; } }
         if (a.Length > 0 && a[0] == "links") return LinksWork();
+        if (a.Length > 0 && a[0] == "pack") return Pack();
         if (a.Length > 0 && a[0] == "sleep") { Thread.Sleep(60000); return 0; }
         if (a.Length > 0 && a[0] == "die") return Die(a);
         if (a.Length > 1 && a[0] == "archive") return Archive(a[1]);
         try
         {
-            var tests = new Action[] { ZipChosen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut }.ToDictionary(t => t.Method.Name);
+            var tests = new Action[] { ZipChosen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut, ProgramRenewed }.ToDictionary(t => t.Method.Name);
             foreach (var job in new[] { "play akmash", "play vadertfu", "off -", "uninstall akmash", "install akmash" }) foreach (var open in new[] { true, false }) foreach (var first in new[] { 1, 2, 3 }) { var o = open; var j = job; var f = first; tests["cuts " + f + ", " + j + (o ? "" : ", locked archive")] = () => PowerCuts(o, j, f, 3); }
             if (a.Length > 0) { tests[a[0]](); Console.WriteLine("ok  " + a[0] + ", " + count + " checks"); return 0; }
             // each one in its own process with its own folder, a few at a time, the long ones first

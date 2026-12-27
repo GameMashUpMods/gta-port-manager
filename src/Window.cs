@@ -45,8 +45,9 @@ public class Window : Form
         DragDrop += (o, e) => { var f = (string[])e.Data.GetData(DataFormats.FileDrop); BeginInvoke((Action)(() => Dropped(f))); };
         FormClosing += (o, e) => { if (busy) { e.Cancel = true; MessageBox.Show(this, "It is still working. Wait until it is done, or press Stop first.", Text); } };
         list.Resize += (o, e) => Fit(); Activated += (o, e) => Reload(false); timer.Tick += (o, e) => { Reload(false); Step(); if (DateTime.UtcNow - asked > TimeSpan.FromHours(1)) AskForUpdates(); };
-        Shown += (o, e) => { Open(); timer.Start(); AskForUpdates(); };
+        Shown += (o, e) => { if (Updates.Tidy(Here)) say.Text = "Updated. This is version " + Updates.Mine + " now."; Open(); timer.Start(); AskForUpdates(); };
     }
+    static readonly string Here = AppDomain.CurrentDomain.BaseDirectory; static bool again;
     string FoldersFile { get { return Path.Combine(kept, "folders.json"); } }
     void SaveFolders() { Directory.CreateDirectory(kept); Json.Write(FoldersFile, folders); }
 
@@ -299,7 +300,15 @@ public class Window : Form
         news.Visible = old; if (!old) return;
         news.Controls.Add(new Label { Text = "Port Manager " + latest.version + " is out. You have " + Updates.Mine + ".", Font = new Font("Segoe UI Semibold", 11f), AutoSize = true, Margin = new Padding(0, 0, 0, 2) });
         foreach (var n in latest.news) news.Controls.Add(new Label { Text = "•  " + n, AutoSize = true, MaximumSize = new Size(Px(780), 0), Margin = new Padding(0, 0, 0, 2), UseMnemonic = false });
-        var page = latest.page != "" ? latest.page : book.manager.page; if (page != "") { var b = MakeButton("Open the download page", true, () => Browse(page)); b.Margin = new Padding(0, 6, 0, 0); news.Controls.Add(b); }
+        var page = latest.page != "" ? latest.page : book.manager.page; var line = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 6, 0, 0) }; news.Controls.Add(line);
+        if (latest.sha != "") line.Controls.Add(MakeButton("Update now", true, () => Renew(latest)));
+        if (page != "") line.Controls.Add(MakeButton("Open the download page", latest.sha == "", () => Browse(page)));
+        foreach (Control c in line.Controls) { c.Margin = new Padding(0, 0, 8, 0); c.Enabled = !busy; }
+    }
+    /// <summary>Replaces the program with the newest version, closes it, and Main starts the new one.</summary>
+    void Renew(About latest)
+    {
+        Do("Updated.", m => { using (var zip = Updates.Get(latest)) Updates.Put(zip, Here); }, false, () => { again = true; Close(); }); say.Text = "Getting version " + latest.version + ". The program starts again by itself.";
     }
 
     // ------------------------------------------------------------------------------------------------------------- work
@@ -307,12 +316,12 @@ public class Window : Form
     static IEnumerable<Button> Buttons(Control c) { return c.Controls.OfType<Button>().Concat(c.Controls.Cast<Control>().SelectMany(Buttons)); }
 
     /// <summary>Runs one step beside the window. The buttons are off until it is done.</summary>
-    async void Do(string done, Action<Manager> step, bool canStop = false)
+    async void Do(string done, Action<Manager> step, bool canStop = false, Action then = null)
     {
-        busy = bar.Visible = true; stop.Visible = canStop; pick.Enabled = require.Enabled = false; foreach (var b in Buttons(list)) b.Enabled = false; say.Text = "Working"; Exception fault = null; var m = manager;
+        busy = bar.Visible = true; stop.Visible = canStop; pick.Enabled = require.Enabled = false; foreach (var b in Buttons(list).Concat(Buttons(news))) b.Enabled = false; say.Text = "Working"; Exception fault = null; var m = manager;
         try { await Task.Run(() => step(m)); } catch (Exception x) { fault = x; }
-        busy = bar.Visible = stop.Visible = false; pick.Enabled = require.Enabled = true; say.Text = fault == null ? done : "Not done."; Reload(true);
-        if (fault != null) Fault(fault);
+        busy = bar.Visible = stop.Visible = false; pick.Enabled = require.Enabled = true; foreach (var b in Buttons(news)) b.Enabled = true; say.Text = fault == null ? done : "Not done."; Reload(true);
+        if (fault != null) Fault(fault); else if (then != null) then();
     }
     void Fault(Exception x)
     {
@@ -334,5 +343,6 @@ public class Window : Form
             try { Application.Run(new Window(given("--gta"), given("--downloads") ?? Finder.Downloads(), given("--data") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Port Manager"), given("--updates"))); }
             catch (Refused x) { MessageBox.Show(x.Message, "Port Manager"); }
         }
+        if (again) Process.Start(new ProcessStartInfo(Path.Combine(Here, "PortManager.exe"), string.Join(" ", a.Select(x => "\"" + x + "\""))) { UseShellExecute = false, WorkingDirectory = Here });  // only now: two at once are refused
     }
 }
