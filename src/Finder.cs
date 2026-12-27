@@ -116,18 +116,17 @@ public static class CodeWalker
     static bool Fits(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant() == Sha; }
 }
 
-/// <summary>Watches the Downloads folder. A zip is opened once; after that only its size and time are looked at.</summary>
+/// <summary>The zip the player chose for each port. A zip is opened once; after that only its size and time are looked at.</summary>
 public class Zips
 {
-    readonly string folder; readonly Dictionary<string, Package> seen = new Dictionary<string, Package>(); readonly List<string> dropped = new List<string>();
-    public Zips(string folder) { this.folder = folder; }
-    public void Add(string zip) { dropped.Add(zip); }
+    readonly Dictionary<string, string> chosen; readonly Dictionary<string, Package> seen = new Dictionary<string, Package>();
+    public Zips(Dictionary<string, string> chosen) { this.chosen = chosen; }
 
-    /// <summary>The newest zip of a port: the highest version, then the latest file.</summary>
-    public Package Newest(string id)
+    /// <summary>null when none was chosen, or when it is not there any more.</summary>
+    public Package Get(string id)
     {
-        var files = (Directory.Exists(folder) ? new DirectoryInfo(folder).GetFiles("*.zip") : new FileInfo[0]).Concat(dropped.Select(d => new FileInfo(d))).Where(f => f.Exists);
-        return files.OrderByDescending(f => f.LastWriteTimeUtc).Select(Look).Where(p => p != null && p.id == id).OrderByDescending(p => p, Comparer<Package>.Create((a, b) => Compare(a.version, b.version))).FirstOrDefault();
+        string zip; if (!chosen.TryGetValue(id, out zip) || !File.Exists(zip)) return null;
+        var p = Look(new FileInfo(zip)); return p != null && p.id == id ? p : null;
     }
     Package Look(FileInfo f)
     {

@@ -44,11 +44,12 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 
 ## Use
 
-1. Download `PortManager_0.4.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.5.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
    - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
-3. Download a port, for example `AKMash_1.0.2.zip` (Batman). Do not unzip it. The program sees the zip in your Downloads folder. You can also drop the zip on the window.
+3. Download a port, for example `AKMash_1.0.2.zip` (Batman). Save it in any folder you like and do not unzip it.
+   Press **Choose the zip** next to the port and pick the file. You can also drop it on the window. The program remembers it, so leave it there until the port is installed.
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
 
@@ -58,7 +59,7 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 | Uninstall | removes it. The GTA folder is then as it was before. Your settings are kept in case you install it again |
 
 If Windows does not let it write to the GTA folder: right-click `PortManager.exe`, "Run as administrator". Windows then blocks dropping a zip
-on the window; the Downloads folder still works.
+on the window; "Choose the zip" still works.
 
 A port that was installed in another way (by hand, or by its old installer) must be removed that way first. The program says so and touches nothing.
 
@@ -71,7 +72,7 @@ A port that was installed in another way (by hand, or by its old installer) must
 - Everything it keeps is in `_port_manager` in the GTA folder: parked ports, a record of every file, backups. It goes away with the last port.
 - Files that were in a port's way are kept and come back.
 - After a crash or a power cut it puts everything back at the next start. No port is active then.
-- Folders you chose, kept settings and the log are in `%LOCALAPPDATA%\Port Manager`.
+- Folders and zips you chose, kept settings and the log are in `%LOCALAPPDATA%\Port Manager`.
 
 ### The file all ports share
 

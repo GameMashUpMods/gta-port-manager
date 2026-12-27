@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-public class Folders { public string gta = ""; public Dictionary<string, string> games = new Dictionary<string, string>(); }
+public class Folders { public string gta = ""; public Dictionary<string, string> games = new Dictionary<string, string>(), zips = new Dictionary<string, string>(); }
 
 public class Window : Form
 {
@@ -27,8 +27,8 @@ public class Window : Form
 
     public Window(string gta, string downloads, string kept, string updates)
     {
-        this.kept = kept; this.downloads = downloads; book = Catalogue.Read(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ports.json")); ports = book.ports; this.updates = updates ?? book.updates; zips = new Zips(downloads);
-        folders = File.Exists(FoldersFile) ? Json.Read<Folders>(FoldersFile) : new Folders(); games = Finder.Games(); if (gta != null) folders.gta = gta;
+        this.kept = kept; this.downloads = downloads; book = Catalogue.Read(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ports.json")); ports = book.ports; this.updates = updates ?? book.updates;
+        folders = File.Exists(FoldersFile) ? Json.Read<Folders>(FoldersFile) : new Folders(); zips = new Zips(folders.zips); games = Finder.Games(); if (gta != null) folders.gta = gta;
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96, 96); Font = new Font("Segoe UI", 9.5f); BackColor = Back; ForeColor = Text1;
         Text = "Port Manager for GTA V story mode"; ClientSize = new Size(980, 640); MinimumSize = new Size(820, 420); StartPosition = FormStartPosition.CenterScreen; AllowDrop = true;
 
@@ -75,13 +75,24 @@ public class Window : Form
 
     void Dropped(string[] files)
     {
-        foreach (var f in files)
-        {
-            var p = Package.Peek(f);
-            if (p == null || ports.All(q => q.id != p.id)) MessageBox.Show(this, Path.GetFileName(f) + " is not a package of one of these ports. Drop the zip exactly as it came from the port's own page.", Text);
-            else zips.Add(f);
-        }
+        foreach (var f in files) Take(f, null);
         Reload(false);
+    }
+    void PickZip(Port p)
+    {
+        string old; folders.zips.TryGetValue(p.id, out old);
+        using (var f = new OpenFileDialog { Title = "Choose the zip of " + p.name, Filter = "Zip files|*.zip|All files|*.*", InitialDirectory = old != null && File.Exists(old) ? Path.GetDirectoryName(old) : downloads })
+            if (f.ShowDialog(this) == DialogResult.OK) { Take(f.FileName, p); Reload(false); }
+    }
+    /// <summary>Remembers this zip for its port, also for the next start. "wanted" is null when it was dropped on the window.</summary>
+    void Take(string file, Port wanted)
+    {
+        var z = Package.Peek(file); var p = z == null ? null : ports.FirstOrDefault(q => q.id == z.id); var here = p == null || manager == null ? null : manager.Get(p.id); string no = null;
+        if (p == null) no = " is not the zip of one of these ports. Choose it exactly as it came from the port's own page, not unzipped or packed again.";
+        else if (wanted != null && p.id != wanted.id) no = " belongs to " + p.name + ", not to " + wanted.name + ".";
+        else if (here != null && Zips.Compare(z.version, here.version) <= 0) no = " is version " + z.version + ". You already have version " + here.version + ".";
+        if (no != null) { MessageBox.Show(this, Path.GetFileName(file) + no, Text); return; }
+        folders.zips[p.id] = file; SaveFolders();
     }
 
     // ------------------------------------------------------------------------------------------------------------- rows
@@ -94,7 +105,7 @@ public class Window : Form
         if (busy) return;
         try
         {
-            var rows = ports.Select(p => new { p, zip = zips.Newest(p.id), guest = Guest(p), here = manager == null ? null : manager.Get(p.id), active = manager != null && manager.Active == p.id, foreign = manager != null && manager.Foreign(p), latest = online == null ? null : online.ports.FirstOrDefault(o => o.id == p.id) }).ToList();
+            var rows = ports.Select(p => new { p, zip = zips.Get(p.id), guest = Guest(p), here = manager == null ? null : manager.Get(p.id), active = manager != null && manager.Active == p.id, foreign = manager != null && manager.Foreign(p), latest = online == null ? null : online.ports.FirstOrDefault(o => o.id == p.id) }).ToList();
             Func<string, bool> has = f => manager != null && File.Exists(Path.Combine(folders.gta, f)); bool hook = has("ScriptHookV.dll") && has("dinput8.dll"), iv = has("OpenIV.asi"); var links = (online ?? book).links;
             var hookOld = hook && hookOut != "" && Finder.Older(Path.Combine(folders.gta, "ScriptHookV.dll"), hookOut) ? "is old, version " + hookOut + " is out:" : "";
             var library = CodeWalker.Find(downloads, kept); if (manager != null) manager.Library = library ?? "";
@@ -136,12 +147,16 @@ public class Window : Form
         if (active) { state = "Active  ·  version " + here.version; colour = Green; }
         else if (foreign) { state = "Already in the GTA folder, but not put there by this program. Remove it with its own uninstaller first."; colour = Red; }
         else if (here != null) { state = "Installed  ·  version " + here.version + ", not in the game at the moment"; colour = Link; }
-        else if (zip != null) { state = "Downloaded  ·  version " + zip.version + "  ·  " + Path.GetFileName(zip.zip); colour = Link; }
+        else if (zip != null) { state = "Ready to install  ·  version " + zip.version + "  ·  " + Path.GetFileName(zip.zip); colour = Link; }
         else state = p.page == "" ? "Mod not installed. Not published yet." : "Mod not installed: download the mod at";
         var known = here == null ? "" : newer ? zip.version : here.version; var outNow = here != null && latest != null && Zips.Compare(latest.version, known) > 0; var page = latest != null && latest.page != "" ? latest.page : p.page;
-        if (newer) state += "  ·  version " + zip.version + " is downloaded";
+        if (newer) state += "  ·  version " + zip.version + " is ready";
         mid.Controls.Add(new Label { Text = state, ForeColor = colour, AutoSize = true, Margin = new Padding(0, 2, 0, 4), UseMnemonic = false, Tag = "wrap" });
-        if (here == null && zip == null && p.page != "") mid.Controls.Add(MakeLink(p.page, () => Browse(p.page)));
+        if (here == null && zip == null && p.page != "")
+        {
+            mid.Controls.Add(MakeLink(p.page, () => Browse(p.page)));
+            mid.Controls.Add(new Label { Text = "Save it anywhere and do not unzip it. Then press \"" + Choose + "\".", ForeColor = Text2, AutoSize = true, Margin = new Padding(0, 2, 0, 6), UseMnemonic = false, Tag = "wrap" });
+        }
         if (outNow) mid.Controls.Add(new Label { Text = "Update: version " + latest.version + " is out, you have " + here.version + ".", ForeColor = Amber, AutoSize = true, Margin = new Padding(0, 0, 0, 4), UseMnemonic = false, Tag = "wrap" });
         mid.Controls.Add(new Label { Text = p.text, ForeColor = Text2, AutoSize = true, Margin = new Padding(0, 0, 0, 6), UseMnemonic = false, Tag = "wrap" });
         foreach (var n in needs)
@@ -166,10 +181,12 @@ public class Window : Form
         if (active) right.Controls.Add(MakeButton("Switch off", false, () => Do("No port is active. GTA V is as it was.", m => m.SwitchOff())));
         if (newer) right.Controls.Add(MakeButton("Update to " + zip.version, true, install, ready));
         if (outNow && page != "") right.Controls.Add(MakeButton("Get version " + latest.version, true, () => Browse(page)));
+        if (here == null || newer || outNow) right.Controls.Add(MakeButton(zip != null && (here == null || newer) ? "Choose another zip" : Choose, here == null && zip == null, () => PickZip(p), !foreign));
         if (here != null) right.Controls.Add(MakeButton("Uninstall", false, () => { if (MessageBox.Show(this, "Take " + p.name + " out of the GTA folder? Your settings for it are kept for the next time.", Text, MessageBoxButtons.OKCancel) == DialogResult.OK) Do(p.name + " is uninstalled.", m => m.Uninstall(p.id)); }));
         if (!ready && (here != null || zip != null) && !active) right.Controls.Add(new Label { Text = hookFine && ivFine && libraryFine ? "First get what is\nmarked with ✗" : "First press \"Install\nrequirements\" at the top", ForeColor = Text2, AutoSize = true, Margin = new Padding(0, 4, 0, 0) });
         return row;
     }
+    const string Choose = "Choose the zip";
     static FlowLayoutPanel Stack() { return new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Margin = new Padding(0) }; }
     static Image Picture(Port p)
     {
@@ -246,7 +263,7 @@ public class Window : Form
             }
             else
             {
-                guided = false; Tell("All requirements are there", "Now install the mod: download its zip, leave it in your Downloads folder, and press Install below. If GTA V starts with BattlEye and the mod does not load, read the HOW_TO_INSTALL note in the zip of Script Hook V.");
+                guided = false; Tell("All requirements are there", "Now install the mod: download its zip, press \"" + Choose + "\" below and pick it, then press Install. If GTA V starts with BattlEye and the mod does not load, read the HOW_TO_INSTALL note in the zip of Script Hook V.");
             }
         }
         catch (Exception x) { EndGuide(); Fault(x); }

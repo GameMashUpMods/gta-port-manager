@@ -11,9 +11,9 @@ Unleashed. You need legitimate copies of both games.
 INSTALL
 -------
 This port is installed with the Port Manager: https://github.com/GameMashUpMods/gta-port-manager
-1. Leave this zip in your Downloads folder, as it is. Do not unzip it.
+1. Keep this zip as it is, in any folder you like. Do not unzip it.
 2. Start the Port Manager. It shows what is still missing and where to get it.
-3. Click "Install". The conversion takes a few minutes.
+3. Click "Choose the zip" and pick this file. Then click "Install". The conversion takes a few minutes.
 4. Click "Play this one", then start GTA V in Story Mode with BattlEye off (Rockstar's own
    option for story mode: -nobattleye).
 5. Press F9 for the Vader menu and switch Vader on. The Controls page lists every move.

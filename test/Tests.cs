@@ -86,18 +86,19 @@ static class Tests
     {
         return Zip("Vader.zip", "port.json={\"id\":\"vadertfu\",\"version\":\"1.1.0\"}", "gta/VaderTFU.asi=vader", "gta/VaderTFU/audio/a.wav=sound", "gta/VaderTFU/data/t.bin=table", "gta/mods/update/x64/dlcpacks/vadertfu/dlc.rpf=vader pack");
     }
-    static void Install(string id) { M().Install(new Zips(down).Newest(id), P(id), guest); }
+    static Package Got(string id) { return Directory.GetFiles(down, "*.zip").Select(Package.Peek).Where(p => p != null && p.id == id).OrderByDescending(p => p.version, Comparer<string>.Create(Zips.Compare)).FirstOrDefault(); }
+    static void Install(string id) { M().Install(Got(id), P(id), guest); }
     static string List() { using (var r = new Rpf(G("mods/update/update.rpf"), false)) return r.Read(Rpf.List); }
     static string Config() { using (var r = new Rpf(G("mods/update/update.rpf"), false)) return r.Read(Rpf.Config); }
 
     // ------------------------------------------------------------------------------------------------------------------
 
-    static void DownloadSeen()
+    static void ZipChosen()
     {
-        Fresh(); var z = new Zips(down); True(z.Newest("akmash") == null, "an empty Downloads folder");
-        Zip("holiday.zip", "photo.jpg=x"); File.WriteAllText(Path.Combine(down, "half.zip"), "PK half a download"); BatZip("0.9"); BatZip("0.10"); VadZip();
-        True(z.Newest("akmash").version == "0.10" && z.Newest("vadertfu").version == "1.1.0", "the newest zip of each port");
-        var other = Path.Combine(box, "dropped.zip"); File.Move(BatZip("2.0"), other); True(z.Newest("akmash").version == "0.10", "gone from Downloads"); z.Add(other); True(z.Newest("akmash").zip == other, "a dropped zip");
+        Fresh(); var c = new Dictionary<string, string>(); var z = new Zips(c); BatZip("0.9"); True(z.Get("akmash") == null, "one in Downloads is not taken by itself");
+        var mine = Path.Combine(box, "my mods é", "bat.zip"); Directory.CreateDirectory(Path.GetDirectoryName(mine)); File.Move(BatZip("2.0"), mine); c["akmash"] = mine; True(z.Get("akmash").zip == mine && z.Get("akmash").version == "2.0" && z.Get("vadertfu") == null, "the chosen one, in any folder");
+        File.Delete(mine); True(z.Get("akmash") == null, "deleted"); File.Move(BatZip("2.1"), mine); True(z.Get("akmash").version == "2.1", "another file with the same name");
+        c["akmash"] = VadZip(); True(z.Get("akmash") == null, "the zip of another port"); True(Package.Peek(Zip("holiday.zip", "photo.jpg=x")) == null, "not a port"); File.WriteAllText(mine, "PK half a download"); c["akmash"] = mine; True(z.Get("akmash") == null, "half a download");
     }
 
     static void LibrarySeen()
@@ -107,7 +108,7 @@ static class Tests
         using (var h = SHA256.Create()) CodeWalker.Sha = BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes("the library"))).Replace("-", "").ToLowerInvariant();
         Zip("codewalker.core.1.0.3 (1).nupkg", "lib/netstandard2.0/CodeWalker.Core.dll=the library"); var dll = CodeWalker.Find(down, kept); True(dll != null && File.ReadAllText(dll) == "the library", "the right one is taken");
         Directory.Delete(down, true); True(CodeWalker.Find(down, kept) == dll, "and kept when Downloads is tidied up"); File.WriteAllText(dll, "changed"); True(CodeWalker.Find(down, kept) == null, "a changed one is not used");
-        Fresh(); BatZip(extra: "if not \"%PORT_CODEWALKER%\"==\"C:\\x & y\\a.dll\" exit /b 1\r\n"); var m = M(); m.Library = "C:\\x & y\\a.dll"; m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest); True(m.Get("akmash") != null, "the converter is told where it is");
+        Fresh(); BatZip(extra: "if not \"%PORT_CODEWALKER%\"==\"C:\\x & y\\a.dll\" exit /b 1\r\n"); var m = M(); m.Library = "C:\\x & y\\a.dll"; m.Install(Got("akmash"), P("akmash"), guest); True(m.Get("akmash") != null, "the converter is told where it is");
     }
 
     static void SwitchAndUninstall()
@@ -174,7 +175,7 @@ static class Tests
             try
             {
                 var m = new Manager(gta, Ports, kept);
-                foreach (var a in new Action[] { () => m.Play("vadertfu"), () => m.Uninstall("akmash"), m.SwitchOff, () => m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest) }) Refuses(a, "GTA V is running", "while the game runs");
+                foreach (var a in new Action[] { () => m.Play("vadertfu"), () => m.Uninstall("akmash"), m.SwitchOff, () => m.Install(Got("akmash"), P("akmash"), guest) }) Refuses(a, "GTA V is running", "while the game runs");
             }
             finally { p.Kill(); p.WaitForExit(); }
         True(Tree() == before, "nothing changed while the game ran"); new Manager(gta, Ports, kept).Play("vadertfu"); True(M().Active == "vadertfu", "the game is closed again");
@@ -192,7 +193,7 @@ static class Tests
         BatZip("2", extra: "echo big> \"%TEMP%\\big.tmp\"\r\necho no model found\r\nexit /b 3\r\n"); True(Refuses(() => Install("akmash"), "no model found", "a converter that fails").Contains("Nothing was installed") && Tree() == before && !Directory.Exists(Path.Combine(kept, "temp")), "nothing changed, no temporary files left");
         BatZip("3", extra: "echo x> \"%PORT_OUT%\\steam_api64.dll\"\r\n"); Refuses(() => Install("akmash"), "own list", "a converter that makes a wrong file"); True(Tree() == before, "nothing changed");
         BatZip("4", extra: "powershell -NoProfile -Command \"$d = '\\\\?\\' + $env:TEMP + ('\\' + 'x' * 90) * 3; [void][IO.Directory]::CreateDirectory($d); [IO.File]::WriteAllText($d + '\\big.tmp', 'x')\"\r\necho long path made: %errorlevel%\r\nping -n 60 127.0.0.1 >nul\r\n"); var m = M(); var clock = Stopwatch.StartNew(); m.Say = s => { if (s.StartsWith("long path made: 0")) ThreadPool.QueueUserWorkItem(o => { Thread.Sleep(300); m.Cancel(); }); };
-        Refuses(() => m.Install(new Zips(down).Newest("akmash"), P("akmash"), guest), "Stopped", "a converter that is stopped"); True(clock.ElapsedMilliseconds < 20000, "stopped at once"); m = M(); m.Recover(); True(!Directory.Exists(Path.Combine(kept, "temp")), "a stopped one leaves no temporary files");
+        Refuses(() => m.Install(Got("akmash"), P("akmash"), guest), "Stopped", "a converter that is stopped"); True(clock.ElapsedMilliseconds < 20000, "stopped at once"); m = M(); m.Recover(); True(!Directory.Exists(Path.Combine(kept, "temp")), "a stopped one leaves no temporary files");
         M().Recover(); True(Tree() == before, "a stopped install leaves nothing");
 
         foreach (var j in new[] { "\"files\":[\"../x\"]", "\"files\":[\"*\"]", "\"files\":[\"mods/update/update.rpf\"]", "\"files\":[\"a*/b\"]", "\"files\":[]", "\"files\":[\"a\"],\"page\":\"https://example.com\"" })
@@ -321,7 +322,7 @@ static class Tests
         if (a.Length > 1 && a[0] == "archive") return Archive(a[1]);
         try
         {
-            var tests = new Action[] { DownloadSeen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut }.ToDictionary(t => t.Method.Name);
+            var tests = new Action[] { ZipChosen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut }.ToDictionary(t => t.Method.Name);
             foreach (var job in new[] { "play akmash", "play vadertfu", "off -", "uninstall akmash", "install akmash" }) foreach (var open in new[] { true, false }) foreach (var first in new[] { 1, 2, 3 }) { var o = open; var j = job; var f = first; tests["cuts " + f + ", " + j + (o ? "" : ", locked archive")] = () => PowerCuts(o, j, f, 3); }
             if (a.Length > 0) { tests[a[0]](); Console.WriteLine("ok  " + a[0] + ", " + count + " checks"); return 0; }
             // each one in its own process with its own folder, a few at a time, the long ones first

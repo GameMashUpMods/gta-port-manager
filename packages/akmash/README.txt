@@ -12,9 +12,10 @@ You need legitimate copies of both games.
 INSTALL
 -------
 This port is installed with the Port Manager: https://github.com/GameMashUpMods/gta-port-manager
-1. Leave this zip in your Downloads folder, as it is. Do not unzip it.
+1. Keep this zip as it is, in any folder you like. Do not unzip it.
 2. Start the Port Manager. It shows what is still missing and where to get it.
-3. Click "Install". This took 15 minutes on the PC it was made on. A slower one needs longer. "Stop" is safe.
+3. Click "Choose the zip" and pick this file. Then click "Install". This took 15 minutes on the PC
+   it was made on. A slower one needs longer. "Stop" is safe.
 4. Click "Play this one", then start GTA V in Story Mode with BattlEye off (Rockstar's own
    option for story mode: -nobattleye).
 5. The menu opens by itself when the story has loaded. F10 opens it later.
