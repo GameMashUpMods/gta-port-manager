@@ -25,7 +25,7 @@ public static class Updates
         if (c.manager == null || !Version.TryParse(c.manager.version, out v) || c.ports == null) throw new InvalidDataException("the update file holds no version");
         c.manager.page = Page(c.manager.page); if (!Regex.IsMatch(c.manager.sha ?? "", "^[0-9a-f]{64}$") || !Regex.IsMatch(c.manager.version, @"^\d+(\.\d+)+$")) c.manager.sha = "";  // then there is only the link
         c.manager.news = (c.manager.news ?? new string[0]).Where(t => t != null).Take(8).Select(t => t.Length > 160 ? t.Substring(0, 160) + "…" : t).ToArray();
-        c.ports = c.ports.Where(p => p != null && Version.TryParse(p.version, out v)).ToArray(); foreach (var p in c.ports) p.page = Page(p.page);
+        c.ports = c.ports.Where(p => p != null && Version.TryParse(p.version, out v)).ToArray(); foreach (var p in c.ports) { p.page = Page(p.page); p.Tidy(); }
         if (c.links == null || !c.links.Good) c.links = new Links();
         return c;
     }
@@ -54,6 +54,25 @@ public static class Updates
         var m = new MemoryStream(); using (var a = q.GetResponse()) using (var s = a.GetResponseStream()) { var b = new byte[65536]; for (int n; (n = s.Read(b, 0, b.Length)) > 0 && m.Length < most; ) m.Write(b, 0, n); }
         return m;
     }
+    /// <summary>The zip of a port into this folder, checked. Says how far it is, and stops when asked. Returns the file.</summary>
+    public static string Fetch(Port p, string folder, Action<double> far, Func<bool> stop)
+    {
+        var file = Path.Combine(folder, p.File); var part = file + ".part"; Directory.CreateDirectory(folder); if (File.Exists(file) && Sum(file) == p.sha) return file;
+        try
+        {
+            var q = WebRequest.Create(p.zip); q.Timeout = 30000; var h = q as HttpWebRequest; if (h != null) { h.UserAgent = "PortManager"; h.ReadWriteTimeout = 30000; }
+            using (var a = q.GetResponse()) using (var s = a.GetResponseStream()) using (var o = File.Create(part))
+            {
+                var all = a.ContentLength; if (all > 0) Disk.Need(folder, all); var b = new byte[65536]; long done = 0;
+                for (int n; (n = s.Read(b, 0, b.Length)) > 0; ) { if (stop()) throw new Refused("Stopped. Nothing was downloaded."); o.Write(b, 0, n); done += n; if (all > 0) far((double)done / all); }
+            }
+            if (Sum(part) != p.sha) throw new Refused("The download is not the file that was expected. It was thrown away. Try again later, or get it from the download page.");
+            File.Delete(file); File.Move(part, file); return file;  // one with this name that was not whole
+        }
+        catch (WebException x) { throw new Refused(p.File + " could not be downloaded: " + x.Message + "\n\nTry again later, or get it from the download page."); }
+        finally { File.Delete(part); }
+    }
+    static string Sum(string file) { using (var h = System.Security.Cryptography.SHA256.Create()) using (var s = File.OpenRead(file)) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant(); }
 
     // ------------------------------------------------------------------------------------------------------- update now
 

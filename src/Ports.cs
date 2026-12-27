@@ -15,10 +15,15 @@ public class Game { public string name = "", file = ""; }
 
 public class Port
 {
-    public string id = "", name = "", text = "", version = "", page = "", pack = "";
+    public string id = "", name = "", text = "", version = "", page = "", pack = "", zip = "", sha = "";  // zip: where its file is in our releases, sha: its check sum
     public Game game = new Game();
     public string[] files = { }, settings = { }, written = { }, shots = { };  // shots: the names of the photos in media\(id)
     public Dictionary<string, int> limits = new Dictionary<string, int>();
+
+    /// <summary>The name of its zip, to know what to look for. Empty when it cannot be downloaded by the program.</summary>
+    [ScriptIgnore] public string File { get { return zip.Substring(zip.LastIndexOf('/') + 1); } }
+    /// <summary>Only a zip of our own releases with a check sum is downloaded. Otherwise there is just the page.</summary>
+    public void Tidy() { if (zip == null || sha == null || !zip.StartsWith(Updates.Home) || !Regex.IsMatch(zip, @"/[\w.-]+\.zip$") || !Regex.IsMatch(sha, "^[0-9a-f]{64}$")) zip = sha = ""; }
 
     public IEnumerable<string> All { get { return files.Concat(settings).Concat(written); } }
 }
@@ -47,7 +52,7 @@ public class Catalogue
         var all = c.ports; foreach (var p in all)
         {
             if (!Regex.IsMatch(p.id, @"^[a-z0-9_]+$") || all.Count(q => q.id == p.id) > 1) throw new Refused("ports.json: each port needs its own id of small letters and digits, not \"" + p.id + "\"");
-            if (p.files.Length == 0) throw new Refused("ports.json: " + p.id + " lists no files");
+            p.Tidy(); if (p.files.Length == 0) throw new Refused("ports.json: " + p.id + " lists no files");
             if (!Regex.IsMatch(p.pack, @"^[a-z0-9_]*$")) throw new Refused("ports.json: " + p.id + " has a wrong pack name");
             if (p.page != "" && !Ours(p.page)) throw new Refused("ports.json: the page of " + p.id + " is not on nexusmods.com or our GitHub");
             foreach (var f in p.All)

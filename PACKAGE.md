@@ -34,6 +34,11 @@ They belong to the manager, not to the port's zip: `media\<id>\film.mp4` and `me
 - The film: 10 different moves, 3 seconds each, 30 seconds in all. No sound, no text, no map or bars of the game in the picture. 960 x 540, about 5 MB.
 - 6 photos, 960 x 540. Their names are `shots` in `ports.json`, in the same order. The first one is also the small picture in lists.
 
+## The download
+
+`zip` in the port's entry of `ports.json` is the address of its zip in our releases on GitHub, `sha` the SHA-256 of that very file. "Download the mod" takes nothing else. A new version of a
+port: change `version`, `zip` and `sha` together, after the release is public. Without them the program only opens the page. `bin\Tests.exe links` downloads and checks them all.
+
 ## The converter
 
 It gets everything through environment variables, and is started in its own folder, without a window.

@@ -23,24 +23,26 @@ public class Folders { public string gta = "", theme = ""; public Dictionary<str
 
 public class ManagerWindow : Window
 {
-    class Need { public string name, note, then, page, again, old = ""; public bool ok; public Action pick; }
+    class Need { public string name, note, then, page, again, old = "", other; public bool ok; public Action pick, choose; }  // choose: the second link, "other" or "choose the file"
     class Row
     {
-        public Port p, latest; public Package zip; public Installed here; public string guest; public bool active, foreign; public Need[] needs;
+        public Port p, latest; public Package zip; public Installed here; public string guest; public bool active, foreign; public Need[] needs; public Action fetch;
+        /// <summary>Where its zip can be downloaded: the newest version the online list knows, or the one of our own list. null when there is only a page.</summary>
+        public Port Source { get { return latest != null && latest.zip != "" ? latest : p.zip != "" ? p : null; } }
         public bool Ready { get { return needs.All(n => n.ok); } }
         public bool Newer { get { return here != null && zip != null && Zips.Compare(zip.version, here.version) > 0; } }
         public bool OutNow { get { return here != null && latest != null && Zips.Compare(latest.version, Newer ? zip.version : here.version) > 0; } }
         public string Short { get { return active ? "Active" : foreign ? "Installed by hand" : here != null ? "Installed" : zip != null ? "Ready to install" : "Not installed"; } }
     }
 
-    readonly Catalogue book; readonly Port[] ports; readonly string kept, updates, downloads; readonly Zips zips; readonly Folders folders; readonly List<string> games; readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-    Catalogue online; Manager manager; string hookOut = "", opened = "", told = "", toldText = "", shown, chosen, fresh, status = "", heard = "not looked for updates yet"; bool guided, hookFine, ivFine, libraryFine, asking, busy; DateTime asked; Key atWork;
+    readonly Catalogue book; readonly Port[] ports; readonly string kept, updates, downloads, mods; readonly Zips zips; readonly Folders folders; readonly List<string> games; readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+    Catalogue online; Manager manager; string hookOut = "", opened = "", told = "", toldText = "", shown, chosen, fresh, status = "", heard = "not looked for updates yet"; volatile bool halt; bool guided, hookFine, ivFine, libraryFine, asking, busy; DateTime asked; Key atWork;
     readonly Dictionary<string, Gallery> galleries = new Dictionary<string, Gallery>(); readonly HashSet<string> unfolded = new HashSet<string>(); List<Row> rows = new List<Row>();
     Theme t; TextBlock where, say, version; StackPanel news, guide; Key pick, require; Button gear; ScrollViewer list;
 
     public ManagerWindow(string gta, string downloads, string kept, string updates)
     {
-        this.kept = kept; this.downloads = downloads; book = Catalogue.Read(Path.Combine(Here, "ports.json")); ports = book.ports; this.updates = updates ?? book.updates;
+        this.kept = kept; this.downloads = downloads; mods = Path.Combine(downloads == Finder.Downloads() ? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) : downloads, ModsFolder); book = Catalogue.Read(Path.Combine(Here, "ports.json")); ports = book.ports; this.updates = updates ?? book.updates;
         folders = File.Exists(FoldersFile) ? Json.Read<Folders>(FoldersFile) : new Folders(); zips = new Zips(folders.zips); games = Finder.Games(); if (gta != null) folders.gta = gta;
         t = Theme.All.FirstOrDefault(x => x.Name == folders.theme) ?? Theme.All[0]; chosen = ports.Length > 0 ? ports[0].id : "";
         foreach (var p in ports) galleries[p.id] = new Gallery(Path.Combine(Here, "media", p.id), p.name, p.shots);
@@ -54,6 +56,7 @@ public class ManagerWindow : Window
         timer.Tick += (o, e) => { Reload(false); Step(); if (DateTime.UtcNow - asked > TimeSpan.FromHours(1)) AskForUpdates(); };
         Loaded += (o, e) => { if (Updates.Tidy(Here)) Status("Updated. This is version " + Updates.Mine + " now."); Open(); timer.Start(); AskForUpdates(); };
     }
+    const string ModsFolder = "GTA5 Port Mods";
     static readonly string Here = AppDomain.CurrentDomain.BaseDirectory; static bool again;
     string FoldersFile { get { return Path.Combine(kept, "folders.json"); } }
     void SaveFolders() { Directory.CreateDirectory(kept); Json.Write(FoldersFile, folders); }
@@ -147,8 +150,26 @@ public class ManagerWindow : Window
     void PickZip(Port p)
     {
         string old; folders.zips.TryGetValue(p.id, out old);
-        var f = new Microsoft.Win32.OpenFileDialog { Title = "Choose the zip of " + p.name, Filter = "Zip files|*.zip|All files|*.*", InitialDirectory = old != null && File.Exists(old) ? Path.GetDirectoryName(old) : downloads };
+        var f = new Microsoft.Win32.OpenFileDialog { Title = "Choose the zip of " + p.name, Filter = "Zip files|*.zip|All files|*.*", InitialDirectory = old != null && File.Exists(old) ? Path.GetDirectoryName(old) : Saved };
         if (f.ShowDialog(this) == true) { Take(f.FileName, p); Reload(false); }
+    }
+    string Saved { get { return Directory.Exists(mods) ? mods : downloads; } }
+    void PickLibrary()
+    {
+        var f = new Microsoft.Win32.OpenFileDialog { Title = "Choose the file of CodeWalker.Core", Filter = "CodeWalker.Core|*.nupkg;*.zip;CodeWalker.Core.dll|All files|*.*", InitialDirectory = Saved };
+        if (f.ShowDialog(this) == true) TakeLibrary(f.FileName);
+    }
+    void TakeLibrary(string file)
+    {
+        try { if (!CodeWalker.Pick(file, kept)) { Tell(Path.GetFileName(file) + " is not the CodeWalker.Core these mods need. Look for " + CodeWalker.Package + ", or press \"download it\"."); return; } Status("CodeWalker.Core is ready."); Reload(true); }
+        catch (Exception x) { Fault(x); }
+    }
+    void GetLibrary() { if (!busy) Do(null, "CodeWalker.Core is ready. Its file is in " + mods, m => CodeWalker.Get(kept, mods)); }
+    /// <summary>Downloads the zip of a port into the folder on the desktop and chooses it.</summary>
+    void Fetch(Port p, Port from, Key k)
+    {
+        string file = null; var last = -1; Action<double> far = x => { var n = (int)(x * 100); if (n == last) return; last = n; Dispatcher.BeginInvoke((Action)(() => { if (busy && atWork != null) atWork.Done(Math.Min(.99, x)); })); };
+        Do(k, from.File + " is downloaded and chosen. It is in " + mods, m => file = Updates.Fetch(from, mods, far, () => halt), true, () => Take(file, p)); Status("Downloading " + from.File);
     }
     /// <summary>Remembers this zip for its port, also for the next start. "wanted" is null when it was dropped on the window.</summary>
     void Take(string file, Port wanted)
@@ -180,10 +201,11 @@ public class ManagerWindow : Window
                     new Need { ok = manager != null, name = "GTA V Legacy", note = "choose its folder above" },
                     new Need { ok = hook, name = "Script Hook V", note = "download it", then = "On that page click Download. Copy ScriptHookV.dll and dinput8.dll from the zip's bin folder into your GTA V folder. The HOW_TO_INSTALL note in the zip says more.", page = links.hook, again = "open its download page", old = hookOld },
                     new Need { ok = iv, name = "OpenIV.asi", note = "download OpenIV", then = "Open ovisetup.exe in your Downloads folder and install it. In OpenIV choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI.", page = links.openiv, again = "download the newest version" },
-                    new Need { ok = library != null, name = "CodeWalker.Core", note = "download it", then = "Leave the file in your Downloads folder, the program finds it there.", page = CodeWalker.Page, again = "download it again" },
+                    new Need { ok = library != null, name = "CodeWalker.Core", note = "download it", then = "Its file is called " + CodeWalker.Package + ".", pick = GetLibrary, again = "download it again", choose = PickLibrary },
+                    new Need { ok = r.zip != null || r.here != null, name = "The mod" + (r.zip != null ? " " + Path.GetFileName(r.zip.zip) : r.here != null ? ", version " + r.here.version : r.Source != null ? " " + r.Source.File : "'s zip"), note = r.Source != null ? "download it" : "open its download page", then = "Do not unzip it.", pick = p.page == "" && r.Source == null ? null : (Action)(() => r.fetch()), choose = r.foreign ? null : (Action)(() => PickZip(p)), other = r.zip != null ? "choose another" : r.here != null ? "" : null },
                     new Need { ok = r.guest != null, name = "Your own " + p.game.name, note = "choose its folder", pick = () => PickGuest(p) } };
             }
-            var now = string.Join("|", found.Select(r => r.p.id + (r.zip == null ? "" : r.zip.zip + r.zip.version) + r.guest + (r.here == null ? "" : r.here.version) + r.active + r.foreign + (r.latest == null ? "" : r.latest.version + r.latest.page))) + hook + hookOld + iv + links.hook + links.openiv + (library != null) + folders.gta;
+            var now = string.Join("|", found.Select(r => r.p.id + (r.zip == null ? "" : r.zip.zip + r.zip.version) + r.guest + (r.here == null ? "" : r.here.version) + r.active + r.foreign + (r.latest == null ? "" : r.latest.version + r.latest.page + r.latest.zip))) + hook + hookOld + iv + links.hook + links.openiv + (library != null) + folders.gta;
             if (now == shown && !always) return;
             shown = now; rows = found; Draw();
         }
@@ -219,8 +241,8 @@ public class ManagerWindow : Window
     /// <summary>Hearth: a cover with everything below it.</summary>
     FrameworkElement Cover(Row r)
     {
-        var d = Look.Clip(new DockPanel { Background = Theme.Ink(t.card), Margin = new Thickness(8, 0, 8, 14) }, t.r); var film = Film(r, t.card, false, .84); film.VerticalAlignment = VerticalAlignment.Top; film.Height = 290; d.SizeChanged += (o, e) => { if (film.Parent == d) film.Height = Math.Min(340, e.NewSize.Width * .5625); }; Put(d, film, Dock.Top);
-        var keys = Keys(r, Orientation.Horizontal); keys.Margin = new Thickness(20, 6, 10, 10); Put(d, keys, Dock.Bottom); var text = Words(r, 20); text.Margin = new Thickness(20, 4, 20, 6); d.Children.Add(text); return d;
+        var d = Look.Clip(new DockPanel { Background = Theme.Ink(t.card), Margin = new Thickness(8, 0, 8, 14) }, t.r); var film = Film(r, t.card, false, .84); film.VerticalAlignment = VerticalAlignment.Top; film.Height = 290; d.SizeChanged += (o, e) => { if (film.Parent == d) film.Height = Math.Min(340, e.NewSize.Width * (rows.All(x => x.Ready) ? .5625 : .42)); }; Put(d, film, Dock.Top);
+        var keys = Keys(r, Orientation.Horizontal); var text = Words(r, 20, keys); text.Margin = new Thickness(20, 4, 20, 6); Put(d, text, Dock.Top); if (keys.Parent == null) { keys.Margin = new Thickness(20, 6, 10, 10); keys.VerticalAlignment = VerticalAlignment.Top; d.Children.Add(keys); } return d;
     }
     /// <summary>Moss: all of them in a list, the chosen one large beside it.</summary>
     FrameworkElement Large()
@@ -232,12 +254,12 @@ public class ManagerWindow : Window
             var it = x; var k = MakeKey(it.p.name, false, b => { if (chosen == it.p.id) return; chosen = it.p.id; Draw(); Look.Appear((FrameworkElement)((Grid)list.Content).Children[1]); }); k.MinHeight = 64; k.Margin = new Thickness(10, first ? 12 : 4, 10, 4); k.Padding = new Thickness(10, 0, 10, 0); k.HorizontalContentAlignment = HorizontalAlignment.Left; first = false;
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; words.Children.Add(Look.Text(it.p.name, it == r ? t.ink : t.dim, 14, it == r)); words.Children.Add(Look.Text(it.Short, it.active ? t.ok : t.dim, 12.5)); var both = new DockPanel(); Put(both, new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(7), Background = galleries[it.p.id].First, Margin = new Thickness(0, 0, 11, 0) }, Dock.Left); both.Children.Add(words); k.Content = both; k.MaxWidth = 226; side.Children.Add(k);
         }
-        var big = At(g, new StackPanel(), 1); var film = Film(r, t.win, false, .84); film.Height = 400; big.SizeChanged += (o, e) => { if (film.Parent == big) film.Height = Math.Max(230, Math.Min(460, e.NewSize.Width * .5)); }; big.Children.Add(film);
-        var text = Words(r, 24); text.Margin = new Thickness(24, -12, 24, 6); big.Children.Add(text); var keys = Keys(r, Orientation.Horizontal); keys.Margin = new Thickness(24, 6, 14, 12); big.Children.Add(keys); return g;
+        var big = At(g, new StackPanel(), 1); var film = Film(r, t.win, false, .84); film.Height = 400; big.SizeChanged += (o, e) => { if (film.Parent == big) film.Height = Math.Max(230, Math.Min(460, e.NewSize.Width * (r.Ready ? .5 : .33))); }; big.Children.Add(film);
+        var keys = Keys(r, Orientation.Horizontal); var text = Words(r, 24, keys); text.Margin = new Thickness(24, -12, 24, 6); big.Children.Add(text); if (keys.Parent == null) { keys.Margin = new Thickness(24, 6, 14, 12); big.Children.Add(keys); } return g;
     }
 
     /// <summary>Name, state, what it is, and what it still needs.</summary>
-    StackPanel Words(Row r, double size)
+    StackPanel Words(Row r, double size, Panel keys = null)
     {
         var s = new StackPanel { LayoutTransform = new ScaleTransform(.93, .93) }; var p = r.p; Action<UIElement, double> add = (e, below) => { ((FrameworkElement)e).Margin = new Thickness(0, 0, 0, below); s.Children.Add(e); };
         add(Look.Text(p.name, t.ink, size, true), 2); string state; var colour = t.dim;
@@ -245,10 +267,10 @@ public class ManagerWindow : Window
         else if (r.foreign) { state = "Already in the GTA folder, but not put there by this program. Remove it with its own uninstaller first."; colour = Theme.Red; }
         else if (r.here != null) state = "Installed  ·  version " + r.here.version + ", not in the game at the moment";
         else if (r.zip != null) state = "Ready to install  ·  version " + r.zip.version + "  ·  " + Path.GetFileName(r.zip.zip);
-        else state = p.page == "" ? "Mod not installed. Not published yet." : "Mod not installed: download the mod at";
+        else state = p.page == "" ? "Mod not installed. Not published yet." : r.Source != null ? "Mod not installed" : "Mod not installed: download the mod at";
         if (r.Newer) state += "  ·  version " + r.zip.version + " is ready";
         add(Look.Text(state, colour, 13), 6);
-        if (r.here == null && r.zip == null && p.page != "") { add(Look.Link(p.page, t.acc, () => Browse(p.page)), 2); add(Look.Text("Save it anywhere and do not unzip it. Then press \"" + Choose + "\".", t.dim, 13), 6); }
+        if (r.here == null && r.zip == null && p.page != "" && r.Source == null) add(Look.Link(p.page, t.acc, () => Browse(p.page)), 6);
         if (r.OutNow) add(Look.Text("Update: version " + r.latest.version + " is out, you have " + r.here.version + ".", Theme.Amber), 6);
         add(Look.Text(p.text, t.dim), 8);
 
@@ -258,12 +280,23 @@ public class ManagerWindow : Window
             var line = new WrapPanel(); var all = Look.Text("✓  Everything it needs is there", t.ok, 13.5); all.Margin = new Thickness(0, 0, 10, 0); line.Children.Add(all);
             line.Children.Add(Look.Link(open ? "hide" : "show the list", t.acc, () => { if (!busy) { if (!unfolded.Remove(p.id)) unfolded.Add(p.id); Draw(); } })); add(line, 4);
         }
+        if (!fine && keys != null) { keys.LayoutTransform = new ScaleTransform(1 / .93, 1 / .93); add(keys, 2); }  // above the list: below it they would be out of sight
         if (open) foreach (var n in r.needs)
         {
             var line = new WrapPanel(); var need = n; var name = Look.Text((n.old != "" ? "!  " : n.ok ? "✓  " : "✗  ") + n.name + (n.old != "" ? " " + n.old : n.ok ? "" : " missing:"), n.old != "" ? Theme.Amber : n.ok ? t.ok : Theme.Red, 13.5); name.Margin = new Thickness(0, 0, 8, 0); line.Children.Add(name);
             if (!n.ok && (n.page ?? "") == "" && n.pick == null) line.Children.Add(Look.Text(n.note, t.dim, 13.5));
-            else if (!n.ok || n.page != null) line.Children.Add(Look.Link(n.ok && n.old == "" ? n.again : n.note, t.acc, need.pick ?? (() => Browse(need.page))));
+            else if (!n.ok || n.again != null) line.Children.Add(Look.Link(n.ok && n.old == "" ? n.again : n.note, t.acc, need.pick ?? (() => Browse(need.page))));
+            if (n.choose != null && n.other != "" && (!n.ok || n.other != null))
+            {
+                if (!n.ok) { var or = Look.Text("or", t.dim, 13.5); or.Margin = new Thickness(6, 0, 6, 0); line.Children.Add(or); }
+                line.Children.Add(Look.Link(n.other ?? "choose the file", t.acc, () => { if (!busy) need.choose(); }));
+            }
             add(line, 2); if (n.then != null && (!n.ok || n.old != "")) { add(Look.Text(n.then, t.dim, 13), 6); ((FrameworkElement)s.Children[s.Children.Count - 1]).Margin = new Thickness(18, 0, 0, 6); }
+        }
+        if (!r.foreign && r.needs.Any(n => !n.ok && n.choose != null))
+        {
+            var tip = Look.Text("Tip: make a folder on your desktop called \"" + ModsFolder + "\" and save CodeWalker.Core and the mod's zip in it. Then press \"choose the file\" next to each of them and pick it there. \"download it\" does all of that for you.", t.ink, 13);
+            s.Children.Add(new Border { Background = Theme.Ink(Theme.Mix(t.card, t.acc, .13)), CornerRadius = new CornerRadius(Math.Min(t.r, 10)), Padding = new Thickness(12, 8, 12, 9), Margin = new Thickness(0, 6, 0, 6), Child = tip });
         }
         return s;
     }
@@ -277,13 +310,16 @@ public class ManagerWindow : Window
             if (Sure("Install " + p.name + " " + r.zip.version + " from this file?\n\n" + r.zip.zip + "\n\nGo on only if you downloaded it from the port's own page: a mod is a program that runs on your PC.", "Install"))
                 Do(k, p.name + " " + r.zip.version + " is installed.", m => m.Install(r.zip, p, r.guest), true, () => fresh = p.id);
         };
-        if (r.here == null && r.zip == null) add(MakeKey(p.page == "" ? "Not published yet" : "Open the download page", true, k => Browse(p.page), p.page != ""));
+        Key get = null; if (r.Source != null && ((r.here == null && r.zip == null) || (r.OutNow && r.latest == r.Source))) add(get = MakeKey(r.here == null ? "Download the mod" : "Get version " + r.Source.version, true, k => Fetch(p, r.Source, k), !r.foreign, Key.Down));
+        r.fetch = () => { if (busy) return; if (r.Source != null) Fetch(p, r.Source, get); else Browse(p.page); };
+        if (r.here == null && r.zip == null && r.Source == null) add(MakeKey(p.page == "" ? "Not published yet" : "Open the download page", true, k => Browse(p.page), p.page != ""));
         if (r.here == null && r.zip != null) add(MakeKey("Install", true, install, r.Ready && !r.foreign, Key.Down));
         if (r.here != null && !r.active) add(MakeKey("Play this one", true, k => Do(k, p.name + " is in the game now. Start GTA V in story mode.", m => m.Play(p.id)), r.Ready, fresh == p.id ? Key.Tick : Key.Start, fresh == p.id));
         if (r.active) add(MakeKey("Switch off", false, k => Do(k, "No port is active. GTA V is as it was.", m => m.SwitchOff())));
         if (r.Newer) add(MakeKey("Update to " + r.zip.version, true, install, r.Ready, Key.Down));
-        if (r.OutNow && page != "") add(MakeKey("Get version " + r.latest.version, true, k => Browse(page)));
-        if (r.here == null || r.Newer || r.OutNow) add(MakeKey(r.zip != null && (r.here == null || r.Newer) ? "Choose another zip" : Choose, r.here == null && r.zip == null, k => PickZip(p), !r.foreign));
+        if (r.OutNow && r.latest != r.Source && page != "") add(MakeKey("Get version " + r.latest.version, true, k => Browse(page)));
+        if (r.here == null || r.Newer || r.OutNow) add(MakeKey(r.zip != null && (r.here == null || r.Newer) ? "Choose another zip" : Choose, r.here == null && r.zip == null && r.Source == null, k => PickZip(p), !r.foreign));
+        if (r.here == null && r.zip == null && r.Source != null && p.page != "") add(MakeKey("Open the download page", false, k => Browse(p.page)));
         if (r.here != null) add(MakeKey("Uninstall", false, k => { if (Sure("Take " + p.name + " out of the GTA folder? Your settings for it are kept for the next time.", "Uninstall")) Do(k, p.name + " is uninstalled.", m => m.Uninstall(p.id)); }));
         if (!r.Ready && (r.here != null || r.zip != null) && !r.active) { var hint = Look.Text(hookFine && ivFine && libraryFine ? "First get what is marked with ✗" : "First press \"Install requirements\" at the top", t.dim, 13); hint.MaxWidth = up ? 170 : 400; s.Children.Add(hint); }
         return s;
@@ -313,7 +349,7 @@ public class ManagerWindow : Window
             if (!libraryFine)
             {
                 if (opened == "library") { EndGuide(); return; }  // it did not work, and the player was told why
-                opened = "library"; Guide("CodeWalker.Core", "It is being downloaded."); Do(null, "CodeWalker.Core is ready.", m => CodeWalker.Get(kept));
+                opened = "library"; Guide("CodeWalker.Core", "It is being downloaded."); Do(null, "CodeWalker.Core is ready.", m => CodeWalker.Get(kept, mods));
             }
             else if (!hookFine)
             {
@@ -343,7 +379,7 @@ public class ManagerWindow : Window
             }
             else
             {
-                guided = false; Guide("All requirements are there", "Now install the mod: download its zip, press \"" + Choose + "\" below and pick it, then press Install. If GTA V starts with BattlEye and the mod does not load, read the HOW_TO_INSTALL note in the zip of Script Hook V.");
+                guided = false; Guide("All requirements are there", "Now the mod: press \"Download the mod\" below, or \"" + Choose + "\" if you have it already. Then press Install. If GTA V starts with BattlEye and the mod does not load, read the HOW_TO_INSTALL note in the zip of Script Hook V.");
             }
         }
         catch (Exception x) { EndGuide(); Fault(x); }
@@ -396,12 +432,12 @@ public class ManagerWindow : Window
     /// <summary>Runs one step beside the window. The button that started it shows the work, the others are off until it is done.</summary>
     async void Do(Key by, string done, Action<Manager> step, bool canStop = false, Action then = null)
     {
-        busy = true; atWork = by; gear.IsEnabled = false; var off = Under(this).OfType<Key>().Where(k => k != by && k.IsEnabled).ToList(); foreach (var k in off) k.IsEnabled = false; Status("Working"); Exception fault = null; var m = manager;
+        busy = true; halt = false; atWork = by; gear.IsEnabled = false; var off = Under(this).OfType<Key>().Where(k => k != by && k.IsEnabled).ToList(); foreach (var k in off) k.IsEnabled = false; Status("Working"); Exception fault = null; var m = manager;
         if (by != null) by.Work();
         if (canStop && by != null)
         {
             var place = (Panel)by.Parent; foreach (UIElement e in place.Children) if (e != by) e.Visibility = Visibility.Collapsed;
-            var stop = new Key(t, "Stop", false) { Margin = by.Margin }; stop.Click += (o, e) => { stop.IsEnabled = false; m.Cancel(); }; place.Children.Add(stop);
+            var stop = new Key(t, "Stop", false) { Margin = by.Margin }; stop.Click += (o, e) => { stop.IsEnabled = false; halt = true; if (m != null) m.Cancel(); }; place.Children.Add(stop);
         }
         try { await Task.Run(() => step(m)); } catch (Exception x) { fault = x; }
         busy = false; atWork = null; gear.IsEnabled = true; foreach (var k in off) k.IsEnabled = true; Status(fault == null ? done : "Not done."); if (fault == null && then != null) then(); if (again) return;

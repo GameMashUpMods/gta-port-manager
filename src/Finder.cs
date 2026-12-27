@@ -97,10 +97,19 @@ public static class CodeWalker
             catch (IOException) { }
         return null;
     }
-    /// <summary>Downloads the package and takes the dll out of it.</summary>
-    public static void Get(string kept)
+    public const string Package = "codewalker.core.1.0.3.nupkg";
+    /// <summary>Downloads the package into this folder and takes the dll out of it.</summary>
+    public static void Get(string kept, string folder)
     {
-        if (!Take(Updates.Download(Page, 16 << 20), Path.Combine(kept, "CodeWalker.Core.dll"))) throw new Refused("The download of CodeWalker.Core is not the file that was expected. It was thrown away.");
+        var m = Updates.Download(Page, 16 << 20); if (!Take(m, Path.Combine(kept, "CodeWalker.Core.dll"))) throw new Refused("The download of CodeWalker.Core is not the file that was expected. It was thrown away.");
+        Directory.CreateDirectory(folder); File.WriteAllBytes(Path.Combine(folder, Package), m.ToArray());
+    }
+    /// <summary>The file the player picked: the package, or the dll out of it. False when it is something else.</summary>
+    public static bool Pick(string file, string kept)
+    {
+        var dll = Path.Combine(kept, "CodeWalker.Core.dll"); if (new FileInfo(file).Length > 16 << 20) return false;
+        try { using (var s = File.OpenRead(file)) return Take(s, dll); } catch (InvalidDataException) { }
+        var b = File.ReadAllBytes(file); if (!Fits(b)) return false; Directory.CreateDirectory(kept); File.WriteAllBytes(dll, b); return true;
     }
     static bool Take(Stream package, string dll)
     {

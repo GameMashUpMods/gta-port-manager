@@ -107,6 +107,7 @@ static class Tests
         File.WriteAllText(Path.Combine(down, "codewalker.core.1.0.3.nupkg"), "PK half a download"); Zip("codewalker.core.9.nupkg", "lib/netstandard2.0/CodeWalker.Core.dll=another one"); True(CodeWalker.Find(down, kept) == null && !Directory.Exists(kept), "half a download and another version are not taken");
         using (var h = SHA256.Create()) CodeWalker.Sha = BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes("the library"))).Replace("-", "").ToLowerInvariant();
         Zip("codewalker.core.1.0.3 (1).nupkg", "lib/netstandard2.0/CodeWalker.Core.dll=the library"); var dll = CodeWalker.Find(down, kept); True(dll != null && File.ReadAllText(dll) == "the library", "the right one is taken");
+        File.Delete(dll); var picked = Path.Combine(down, "codewalker.core.1.0.3 (1).nupkg"); True(CodeWalker.Pick(picked, kept) && File.ReadAllText(dll) == "the library", "the player picks the package"); File.Delete(dll); var alone = Path.Combine(box, "CodeWalker.Core.dll"); File.WriteAllText(alone, "the library"); True(CodeWalker.Pick(alone, kept) && File.Exists(dll), "or the dll out of it"); File.Delete(dll); File.WriteAllText(alone, "PK something"); True(!CodeWalker.Pick(alone, kept) && !CodeWalker.Pick(Path.Combine(down, "codewalker.core.9.nupkg"), kept) && !File.Exists(dll), "another file is not taken"); CodeWalker.Pick(picked, kept);
         Directory.Delete(down, true); True(CodeWalker.Find(down, kept) == dll, "and kept when Downloads is tidied up"); File.WriteAllText(dll, "changed"); True(CodeWalker.Find(down, kept) == null, "a changed one is not used");
         Fresh(); BatZip(extra: "if not \"%PORT_CODEWALKER%\"==\"C:\\x & y\\a.dll\" exit /b 1\r\n"); var m = M(); m.Library = "C:\\x & y\\a.dll"; m.Install(Got("akmash"), P("akmash"), guest); True(m.Get("akmash") != null, "the converter is told where it is");
     }
@@ -251,6 +252,16 @@ static class Tests
         var sha = CodeWalker.Hash(File.ReadAllBytes(zip)); File.WriteAllText(list, text.Replace("\"sha\": \"\"", "\"sha\": \"" + sha + "\"")); Console.WriteLine(zip + "\r\n" + sha); return 0;
     }
 
+    /// <summary>"Download the mod".</summary>
+    static void PortFetched()
+    {
+        Fresh(); Updates.Home = new Uri(down + "\\").AbsoluteUri; BatZip("1.2"); var from = Directory.GetFiles(down, "*.zip").Single(); var name = Path.Combine(down, "AKMash_1.2.zip"); if (from != name) File.Move(from, name); var sha = CodeWalker.Hash(File.ReadAllBytes(name)); var mods = Path.Combine(box, "GTA5 Port Mods"); var there = Path.Combine(mods, "AKMash_1.2.zip"); var last = 0.0;
+        Func<string, string, Port> port = (z, s) => { var x = new Port { id = "akmash", version = "1.2", zip = z, sha = s }; x.Tidy(); return x; }; var p = port(Updates.Home + "AKMash_1.2.zip", sha); True(p.File == "AKMash_1.2.zip", "its name is known");
+        foreach (var bad in new[] { "https://evil.example/a.zip", Updates.Home + "a.exe", Updates.Home + "../a b.zip", null }) True(port(bad, sha).zip == "" && port(bad, sha).File == "", "not a zip of ours: " + bad); True(port(Updates.Home + "a.zip", "12").zip == "" && port(Updates.Home + "a.zip", null).zip == "", "nothing without a check sum");
+        Refuses(() => Updates.Fetch(p, mods, x => { }, () => true), "Stopped", "stop"); Refuses(() => Updates.Fetch(port(p.zip, new string('0', 64)), mods, x => { }, () => false), "not the file", "another file than the published one"); Refuses(() => Updates.Fetch(port(Updates.Home + "none.zip", sha), mods, x => { }, () => false), "could not be downloaded", "no such file"); True(Directory.GetFiles(mods).Length == 0, "nothing is left of those");
+        File.WriteAllText(there, "half a download"); True(Updates.Fetch(p, mods, x => last = x, () => false) == there && CodeWalker.Hash(File.ReadAllBytes(there)) == sha && last == 1 && Package.Peek(there).version == "1.2", "downloaded over a damaged one"); File.Delete(name); True(Updates.Fetch(p, mods, x => { }, () => false) == there, "what is there already is not downloaded again");
+    }
+
     static void HookPut()
     {
         Fresh(); File.Delete(G("ScriptHookV.dll")); File.Delete(G("dinput8.dll")); True(Finder.HookZip(down, "") == null && Finder.HookZip(Path.Combine(box, "no such folder"), "") == null, "no Script Hook V yet"); File.WriteAllText(Path.Combine(down, "ScriptHookV_4000.0_1.0.zip"), "PK half a download"); Zip("ScriptHookV_SDK_9999.0.zip", "bin/ScriptHookV.dll=sdk", "bin/dinput8.dll=sdk"); Zip("ScriptHookV_3999.0_1.0.zip", "other=x");
@@ -340,7 +351,8 @@ static class Tests
         var bad = 0; var l = Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")).links;
         Action<string, Func<string>> look = (n, f) => { try { Console.WriteLine("ok   " + n + ": " + f()); } catch (Exception x) { bad++; Console.WriteLine("BAD  " + n + ": " + x.Message); } };
         Func<string, string> head = a => { var q = (HttpWebRequest)WebRequest.Create(a); q.UserAgent = "PortManager"; using (var r = q.GetResponse()) { if (r.ContentType.StartsWith("text/")) throw new Exception("a page, not a file"); return a + " gives " + Path.GetFileName(r.ResponseUri.AbsolutePath); } };
-        look("Script Hook V", () => "newest version " + Updates.Hook(l.hook)); look("OpenIV", () => head(l.openiv)); look("CodeWalker.Core", () => { var d = Path.Combine(Path.GetTempPath(), "port manager link check"); CodeWalker.Get(d); Directory.Delete(d, true); return "downloaded, and it is the right file"; });
+        look("Script Hook V", () => "newest version " + Updates.Hook(l.hook)); look("OpenIV", () => head(l.openiv)); look("CodeWalker.Core", () => { var d = Path.Combine(Path.GetTempPath(), "port manager link check"); CodeWalker.Get(d, d); Directory.Delete(d, true); return "downloaded, and it is the right file"; });
+        foreach (var port in Catalogue.Read(Path.Combine(Path.GetDirectoryName(Self), @"..\ports.json")).ports) { var q = port; look(q.name, () => { if (q.zip == "") throw new Exception("no zip to download"); var d = Path.Combine(Path.GetTempPath(), "port manager link check"); var f = Updates.Fetch(q, d, x => { }, () => false); var v = Package.Peek(f); Directory.Delete(d, true); if (v.id != q.id || v.version != q.version) throw new Exception("holds " + v.id + " " + v.version); return q.File + " downloaded, version " + v.version; }); }
         look("its newest version", () => { using (var w = new WebClient()) { var all = Json.Parse<Dictionary<string, string[]>>(w.DownloadString("https://api.nuget.org/v3-flatcontainer/codewalker.core/index.json"))["versions"]; if (!CodeWalker.Page.EndsWith("/" + all.Last())) throw new Exception(all.Last() + " is out: try the ports with it, then change Page and Sha in Finder.cs"); return all.Last(); } });
         return bad;
     }
@@ -356,7 +368,7 @@ static class Tests
         if (a.Length > 1 && a[0] == "archive") return Archive(a[1]);
         try
         {
-            var tests = new Action[] { ZipChosen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut, ProgramRenewed }.ToDictionary(t => t.Method.Name);
+            var tests = new Action[] { ZipChosen, LibrarySeen, SwitchAndUninstall, ThingsInTheWay, LockedArchive, OtherModsChange, GameRunning, BadPackages, UpdatesSeen, HookPut, ProgramRenewed, PortFetched }.ToDictionary(t => t.Method.Name);
             foreach (var job in new[] { "play akmash", "play vadertfu", "off -", "uninstall akmash", "install akmash" }) foreach (var open in new[] { true, false }) foreach (var first in new[] { 1, 2, 3 }) { var o = open; var j = job; var f = first; tests["cuts " + f + ", " + j + (o ? "" : ", locked archive")] = () => PowerCuts(o, j, f, 3); }
             if (a.Length > 0) { tests[a[0]](); Console.WriteLine("ok  " + a[0] + ", " + count + " checks"); return 0; }
             // each one in its own process with its own folder, a few at a time, the long ones first

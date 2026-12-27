@@ -249,7 +249,7 @@ public class Gallery : Grid
         hold.Visibility = film != null && at == 0 ? Visibility.Visible : Visibility.Collapsed; if (film == null) return;
         ((TextBlock)hold.Content).Text = held ? "\uE768" : "\uE769"; hold.ToolTip = held ? "Play the film" : "Pause the film"; hold.SetValue(System.Windows.Automation.AutomationProperties.NameProperty, hold.ToolTip);
         if (!live || !IsLoaded || held || at != 0) { film.Pause(); return; }
-        film.Play(); if (film.HasVideo && film.Opacity == 0) film.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(300)) { BeginTime = TimeSpan.FromMilliseconds(150) });  // a film that has not played yet is black: until then the first photo shows
+        film.Play(); if (film.HasVideo && film.Opacity == 0) film.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(300)) { BeginTime = TimeSpan.FromMilliseconds(500) });  // a film that has not played yet is black: until then the first photo shows
     }
     void NoFilm() { if (film == null) return; film = null; names.RemoveAt(0); strip.Children.RemoveAt(0); if (at > 0) at--; Go(0); Settle(0); }
     /// <summary>Lets go of the file, so that an update can replace it.</summary>

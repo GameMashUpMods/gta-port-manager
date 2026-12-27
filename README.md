@@ -25,7 +25,7 @@ By hand, if you like that better. The links always lead to the newest version:
 |---|---|---|
 | 1 | **[Script Hook V](https://www.dev-c.com/gtav/scripthookv/)** (click "Download" on that page) | Copy `ScriptHookV.dll` and `dinput8.dll` from the zip's `bin` folder into your GTA V folder, next to `GTA5.exe`. The HOW_TO_INSTALL note in the zip says more |
 | 2 | **[OpenIV](https://openiv.com/WebIV/guest.php?get=1)** | Install and open it, choose GTA V, then Tools > ASI Manager, and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step) |
-| 3 | **[CodeWalker.Core](https://www.nuget.org/api/v2/package/CodeWalker.Core/1.0.3)** | Leave the file in your Downloads folder, the program finds it there |
+| 3 | **[CodeWalker.Core](https://www.nuget.org/api/v2/package/CodeWalker.Core/1.0.3)** | The file is called `codewalker.core.1.0.3.nupkg`. Save it in the folder "GTA5 Port Mods" on your desktop (see below), then press **choose the file** in the program and pick it |
 
 They belong to their makers and are not ours to pass on, so they are not in our zips. After a GTA update get the newest Script Hook V: the old one stops
 working then. The program tells you when yours is old.
@@ -44,12 +44,14 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 
 ## Use
 
-1. Download `PortManager_0.7.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.8.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
    - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
-3. Download a port, for example `AKMash_1.0.2.zip` (Batman). Save it in any folder you like and do not unzip it.
-   Press **Choose the zip** next to the port and pick the file. You can also drop it on the window. The program remembers it, so leave it there until the port is installed.
+3. Press **Download the mod** next to the port. The program gets the right file, for example `AKMash_1.0.2.zip` (Batman), saves it in the folder "GTA5 Port Mods" on your desktop and picks it for you.
+   You would rather do it by hand? Make a folder on your desktop called **GTA5 Port Mods**. Save the port's zip in it (do not unzip it), and `codewalker.core.1.0.3.nupkg` too. Then press
+   **choose the file** next to each of them in the list and pick it there. A zip can also be dropped on the window. Leave the files there until the port is installed.
+   ![The list names the file each mod needs, with a link to download it and one to choose it](docs/download.png)
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
 5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
 
@@ -93,11 +95,11 @@ limits are in there. Switching takes the old ones out first.
 
 At the start and every hour while it is open, the program reads one small text file on the internet. It then shows its own version, the newest one and
 what is new, and says at a port when a newer version of it is out. Press **Update now** and the program gets its new version,
-replaces itself and starts again. Installed ports and settings stay. The mods themselves you still download from their page. The links to Script Hook V and OpenIV are in that
+replaces itself and starts again. Installed ports and settings stay. A newer version of a mod has its own button next to it. The links to Script Hook V and OpenIV are in that
 file too, so a moved page is put right for everybody. After that it reads the page of Script Hook V, to see which version is the newest.
 
 It downloads and replaces nothing without a click, and sends nothing about you. "Update now" gets the zip of the new version from the Releases of this page, and takes it only if it
-is exactly the file that was published. If a file cannot be replaced, the old version stays. "Install requirements" downloads one file, CodeWalker.Core from nuget.org, and takes it
+is exactly the file that was published. If a file cannot be replaced, the old version stays. "Download the mod" does the same with a port's zip. CodeWalker.Core comes from nuget.org, and is taken
 only if it is exactly the tested one. (Like every website, GitHub and dev-c.com see that somebody asked.) Without a connection it only says so in the bottom line.
 
 The file is [ports.json](ports.json) on this page.
