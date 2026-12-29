@@ -242,14 +242,14 @@ static class Tests
     /// <summary>The zip of the program for a release, and its check sum into ports.json. The ports.json inside the zip has none: it cannot hold its own.</summary>
     static int Pack()
     {
-        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Self), "..")); var list = Path.Combine(root, "ports.json"); var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(list), "\"sha\": \"[0-9a-f]*\"", "\"sha\": \"\"");
+        var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Self), "..")); var list = Path.Combine(root, "ports.json"); var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(list), "(\"manager\": \\{[^}]*?\"sha\": \")[0-9a-f]*", "$1");  // only the program's own: the ports have theirs too
         var zip = Path.Combine(root, "bin", "release for GitHub", "PortManager_" + Updates.Mine + ".zip"); Directory.CreateDirectory(Path.GetDirectoryName(zip)); File.Delete(zip);
         using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
         {
             foreach (var f in new[] { @"bin\PortManager.exe", "README.md" }.Concat(Directory.GetFiles(Path.Combine(root, "media"), "*", SearchOption.AllDirectories).Select(f => f.Substring(root.Length).TrimStart((char)92)))) z.CreateEntryFromFile(Path.Combine(root, f), "Port Manager/" + f.Replace(@"bin\", "").Replace('\\', '/'));
             using (var w = new StreamWriter(z.CreateEntry("Port Manager/ports.json").Open())) w.Write(text);
         }
-        var sha = CodeWalker.Hash(File.ReadAllBytes(zip)); File.WriteAllText(list, text.Replace("\"sha\": \"\"", "\"sha\": \"" + sha + "\"")); Console.WriteLine(zip + "\r\n" + sha); return 0;
+        var sha = CodeWalker.Hash(File.ReadAllBytes(zip)); File.WriteAllText(list, text.Replace("\"sha\": \"\"", "\"sha\": \"" + sha + "\"")); if (Catalogue.Read(list).ports.Any(p => p.sha == "" || p.sha == sha)) throw new Exception("ports.json: a port has no check sum of its own"); Console.WriteLine(zip + "\r\n" + sha); return 0;
     }
 
     /// <summary>"Download the mod".</summary>
