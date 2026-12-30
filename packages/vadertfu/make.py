@@ -11,7 +11,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 HERE = Path(__file__).resolve().parent
 MANAGER = HERE.parents[1]
 VADER = MANAGER.parents[1] / "Claude Game Ports" / "darth vader - gta 5 mash"

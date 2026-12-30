@@ -16,12 +16,14 @@ This port is installed with the Port Manager: https://github.com/GameMashUpMods/
 2. Start the Port Manager. It shows what is still missing and where to get it.
 3. Click "Choose the zip" and pick this file. Then click "Install". This took 15 minutes on the PC
    it was made on. A slower one needs longer. "Stop" is safe.
-4. Click "Play this one", then start GTA V in Story Mode with BattlEye off (Rockstar's own
+4. Click "Put in the game", then start GTA V in Story Mode with BattlEye off (Rockstar's own
    option for story mode: -nobattleye).
-5. The menu opens by itself when the story has loaded. F10 opens it later.
+5. The menu of all ports opens by itself when the story has loaded. Choose Batman, then switch the character on.
+   F10 opens it later.
 
-To take Batman out again: "Switch off" or "Uninstall" in the Port Manager.
-Only one port can be active at a time. The Port Manager takes care of that.
+To take Batman out again: "Take out of the game" or "Uninstall" in the Port Manager.
+Several ports can be in the game together, from Port Manager 0.9 on. F10 then lists them all: choose one, switch it on
+in its own page, and the one that was on goes off first. Only one can be on at a time.
 
 
 REQUIREMENTS
@@ -78,7 +80,7 @@ Another character: menu, row "Character", then Enter on "Apply character".
 
 GOOD TO KNOW
 ------------
-* Story Mode only. Never go into GTA Online with it: press "Switch off" in the Port Manager first.
+* Story Mode only. Never go into GTA Online with it: press "Take out of the game" in the Port Manager first.
 * Switch the character off in the menu before you save the story, or before you switch between Michael, Franklin and
   Trevor.
 * After a GTA update, Script Hook V stops working until its author updates it. Wait for that update.

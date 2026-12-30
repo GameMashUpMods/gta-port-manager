@@ -32,7 +32,7 @@ public class ManagerWindow : Window
         public bool Ready { get { return needs.All(n => n.ok); } }
         public bool Newer { get { return here != null && zip != null && Zips.Compare(zip.version, here.version) > 0; } }
         public bool OutNow { get { return here != null && latest != null && Zips.Compare(latest.version, Newer ? zip.version : here.version) > 0; } }
-        public string Short { get { return active ? "Active" : foreign ? "Installed by hand" : here != null ? "Installed" : zip != null ? "Ready to install" : "Not installed"; } }
+        public string Short { get { return active ? "In the game" : foreign ? "Installed by hand" : here != null ? "Installed" : zip != null ? "Ready to install" : "Not installed"; } }
     }
 
     readonly Catalogue book; readonly Port[] ports; readonly string kept, updates, downloads, mods; readonly Zips zips; readonly Folders folders; readonly List<string> games; readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -82,7 +82,7 @@ public class ManagerWindow : Window
         var top = new DockPanel { Margin = new Thickness(20, 12, 16, 12), LastChildFill = true }; Put(top, gear, Dock.Right); var line = new WrapPanel(); line.Children.Add(where); line.Children.Add(pick); line.Children.Add(require); top.Children.Add(line);
 
         var foot = new StackPanel { Margin = new Thickness(20, 10, 20, 14) }; say = Look.Text("", t.ink); say.Margin = new Thickness(0, 0, 0, 6); foot.Children.Add(say); Status(status);
-        var low = new WrapPanel(); foot.Children.Add(low); var warn = Look.Text("Story mode only. Never go into GTA Online while a port is active: switch it off first.", Theme.Amber, 13); warn.Margin = new Thickness(0, 0, 22, 0); low.Children.Add(warn);
+        var low = new WrapPanel(); foot.Children.Add(low); var warn = Look.Text("Story mode only. Never go into GTA Online while a port is in the game: take it out first.", Theme.Amber, 13); warn.Margin = new Thickness(0, 0, 22, 0); low.Children.Add(warn);
         version = Look.Text("", t.dim, 13); version.Margin = new Thickness(0, 0, 8, 0); low.Children.Add(version); if (updates != "") { var now = Look.Link("Check now", t.acc, AskForUpdates); now.FontSize = 13; low.Children.Add(now); }
         news = Banner(Theme.Mix(t.card, t.acc, .16)); guide = Banner(Theme.Mix(t.card, t.ok, .16));
         list = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
@@ -123,7 +123,7 @@ public class ManagerWindow : Window
             try { using (var i = System.Drawing.Icon.ExtractAssociatedIcon(Path.Combine(folders.gta, "GTA5.exe"))) Icon = Imaging.CreateBitmapSourceFromHIcon(i.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); } catch (Exception) { }  // GTA's own icon, out of the player's copy: we ship none
             try { manager = new Manager(folders.gta, ports, kept); manager.Say = s => Dispatcher.BeginInvoke((Action)(() => Heard(s))); }
             catch (Exception x) { Fault(x); }
-            if (manager != null && manager.Interrupted && !manager.Running()) { Do(null, "The last step was cut off. Everything was put back; no port is active.", m => m.Recover()); return; }
+            if (manager != null && manager.Interrupted && !manager.Running()) { Do(null, "The last step was cut off. Everything was put back; no port is in the game.", m => m.Recover()); return; }
         }
         Reload(true);
     }
@@ -194,7 +194,7 @@ public class ManagerWindow : Window
             var hookOld = hook && hookOut != "" && Finder.Older(Path.Combine(folders.gta, "ScriptHookV.dll"), hookOut) ? "is old, version " + hookOut + " is out:" : "";
             var library = CodeWalker.Find(downloads, kept); if (manager != null) manager.Library = library ?? "";
             hookFine = hook && hookOld == ""; ivFine = iv; libraryFine = library != null;
-            var found = ports.Select(p => new Row { p = p, zip = zips.Get(p.id), guest = Guest(p), here = manager == null ? null : manager.Get(p.id), active = manager != null && manager.Active == p.id, foreign = manager != null && manager.Foreign(p), latest = online == null ? null : online.ports.FirstOrDefault(o => o.id == p.id) }).ToList();
+            var found = ports.Select(p => new Row { p = p, zip = zips.Get(p.id), guest = Guest(p), here = manager == null ? null : manager.Get(p.id), active = manager != null && manager.Active.Contains(p.id), foreign = manager != null && manager.Foreign(p), latest = online == null ? null : online.ports.FirstOrDefault(o => o.id == p.id) }).ToList();
             foreach (var r in found)
             {
                 var p = r.p; r.needs = new[] {
@@ -263,7 +263,7 @@ public class ManagerWindow : Window
     {
         var s = new StackPanel { LayoutTransform = new ScaleTransform(.93, .93) }; var p = r.p; Action<UIElement, double> add = (e, below) => { ((FrameworkElement)e).Margin = new Thickness(0, 0, 0, below); s.Children.Add(e); };
         add(Look.Text(p.name, t.ink, size, true), 2); string state; var colour = t.dim;
-        if (r.active) { state = "Active  ·  version " + r.here.version; colour = t.ok; }
+        if (r.active) { state = "In the game  ·  version " + r.here.version; colour = t.ok; }
         else if (r.foreign) { state = "Already in the GTA folder, but not put there by this program. Remove it with its own uninstaller first."; colour = Theme.Red; }
         else if (r.here != null) state = "Installed  ·  version " + r.here.version + ", not in the game at the moment";
         else if (r.zip != null) state = "Ready to install  ·  version " + r.zip.version + "  ·  " + Path.GetFileName(r.zip.zip);
@@ -314,8 +314,8 @@ public class ManagerWindow : Window
         r.fetch = () => { if (busy) return; if (r.Source != null) Fetch(p, r.Source, get); else Browse(p.page); };
         if (r.here == null && r.zip == null && r.Source == null) add(MakeKey(p.page == "" ? "Not published yet" : "Open the download page", true, k => Browse(p.page), p.page != ""));
         if (r.here == null && r.zip != null) add(MakeKey("Install", true, install, r.Ready && !r.foreign, Key.Down));
-        if (r.here != null && !r.active) add(MakeKey("Play this one", true, k => Do(k, p.name + " is in the game now. Start GTA V in story mode.", m => m.Play(p.id)), r.Ready, fresh == p.id ? Key.Tick : Key.Start, fresh == p.id));
-        if (r.active) add(MakeKey("Switch off", false, k => Do(k, "No port is active. GTA V is as it was.", m => m.SwitchOff())));
+        if (r.here != null && !r.active) add(MakeKey("Put in the game", true, k => { var gone = string.Join(" and ", manager.Leave(p.id).Select(a => manager.Get(a).port.name)); Do(k, p.name + " is in the game now. Start GTA V in story mode and press F10." + (gone == "" ? "" : " " + gone + " had to go out: only the newest versions fit in together."), m => m.Play(p.id)); }, r.Ready, fresh == p.id ? Key.Tick : Key.Start, fresh == p.id));
+        if (r.active) add(MakeKey("Take out of the game", false, k => Do(k, manager.Active.Length > 1 ? p.name + " is out of the game. The others stay in." : "No port is in the game. GTA V is as it was.", m => m.SwitchOff(p.id))));
         if (r.Newer) add(MakeKey("Update to " + r.zip.version, true, install, r.Ready, Key.Down));
         if (r.OutNow && r.latest != r.Source && page != "") add(MakeKey("Get version " + r.latest.version, true, k => Browse(page)));
         if (r.here == null || r.Newer || r.OutNow) add(MakeKey(r.zip != null && (r.here == null || r.Newer) ? "Choose another zip" : Choose, r.here == null && r.zip == null && r.Source == null, k => PickZip(p), !r.foreign));

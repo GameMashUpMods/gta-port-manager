@@ -1,11 +1,11 @@
 # Port Manager
 
-A small Windows program for our GTA V story mode ports. It shows every port, says what is still missing, and installs, switches and
-uninstalls them. Several ports can be installed. Only one is in the game at a time.
+A small Windows program for our GTA V story mode ports. It shows every port, says what is still missing, and installs and
+uninstalls them. Several ports can be in the game together. **F10** in the game lists them all: choose one and switch it on. The one that was on goes off first.
 
 **[Download](https://github.com/GameMashUpMods/gta-port-manager/releases)** the program and the ports. Ready: Batman: Arkham Knight Madness and Darth Vader (The Force Unleashed).
 
-**Story mode only. Never go into GTA Online while a port is active. Press "Switch off" first.**
+**Story mode only. Never go into GTA Online while a port is in the game. Press "Take out of the game" first.**
 
 It holds no files of any game. Each port builds its files on your PC from your own copy of the other game.
 
@@ -44,16 +44,20 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 
 ## Use
 
-1. Download `PortManager_0.8.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
+1. Download `PortManager_0.9.zip` and unzip it anywhere, but not into the GTA folder. Start `PortManager.exe`. Windows 10 and 11 have everything it needs.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
    - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
-3. Press **Download the mod** next to the port. The program gets the right file, for example `AKMash_1.0.2.zip` (Batman), saves it in the folder "GTA5 Port Mods" on your desktop and picks it for you.
+3. Press **Download the mod** next to the port. The program gets the right file, for example `AKMash_1.1.0.zip` (Batman), saves it in the folder "GTA5 Port Mods" on your desktop and picks it for you.
    You would rather do it by hand? Make a folder on your desktop called **GTA5 Port Mods**. Save the port's zip in it (do not unzip it), and `codewalker.core.1.0.3.nupkg` too. Then press
    **choose the file** next to each of them in the list and pick it there. A zip can also be dropped on the window. Leave the files there until the port is installed.
    ![The list names the file each mod needs, with a link to download it and one to choose it](docs/download.png)
 4. **Install** prepares the port. This can take long. The game itself is not touched yet, and **Stop** is safe.
-5. **Play this one** puts the port into the game and takes the other one out. Your settings stay with each port.
+5. **Put in the game** puts the port into the game, beside the ones that are in already. Your settings stay with each port.
+6. In GTA V's story mode press **F10** (controller: hold LB and RB). Choose a port to get to its own page, and switch it on there. **Backspace** goes back to the list.
+   When you choose another one, the first goes off, you are your GTA character again for a moment, and then the new one comes on.
+
+Ports from before this menu (Batman 1.0.2, Darth Vader 1.0.1 and older) still work, but only one at a time. The program shows when a newer version is out.
 
 A short film and photos of every port show what you can do with it: slide them, or press the arrows. The film has no sound.
 
@@ -62,7 +66,7 @@ A short film and photos of every port show what you can do with it: slide them, 
 | Button | What it does |
 |---|---|
 | The gear, top right | choose a theme: Harbour (blue), Hearth (brown) or Moss (green) |
-| Switch off | takes the port out of the game, it stays installed |
+| Take out of the game | takes this port out, it stays installed. The others stay in the game |
 | Uninstall | removes it. The GTA folder is then as it was before. Your settings are kept in case you install it again |
 
 If Windows does not let it write to the GTA folder: right-click `PortManager.exe`, "Run as administrator". Windows then blocks dropping a zip
@@ -78,17 +82,21 @@ A port that was installed in another way (by hand, or by its old installer) must
   `ScriptHookV.dll.old`. They stay when you uninstall a port, because other mods use them too.
 - Everything it keeps is in `_port_manager` in the GTA folder: parked ports, a record of every file, backups. It goes away with the last port.
 - Files that were in a port's way are kept and come back.
-- After a crash or a power cut it puts everything back at the next start. No port is active then.
+- After a crash or a power cut it puts everything back at the next start. No port is in the game then.
 - Folders and zips you chose, kept settings and the log are in `%LOCALAPPDATA%\Port Manager`.
+
+### The menu all ports share
+
+`PortMenu.asi` is the list that F10 opens. It is in the GTA folder as long as a port is. Its source is in `menu`.
 
 ### The file all ports share
 
-Every port needs a line in `dlclist.xml` and higher limits in `gameconfig.xml`, both inside `mods\update\update.rpf`. Only the active port's line and
-limits are in there. Switching takes the old ones out first.
+Every port needs a line in `dlclist.xml` and higher limits in `gameconfig.xml`, both inside `mods\update\update.rpf`. Only the lines of
+the ports in the game are in there, and the highest limits any of them needs.
 
 - Before the first change the whole archive is copied to `_port_manager\backup` (about 2 GB).
 - New text is written behind the end of the archive. Taking it out again cuts the end off, so the archive is byte for byte as before.
-- If another mod changed the archive meanwhile, its changes stay. Only the port's own line and numbers are taken out.
+- If another mod changed the archive meanwhile, its changes stay. Only the ports' own lines and numbers are taken out.
 - Without a `mods\update\update.rpf`, or with an encrypted one, the port's converter prepares a copy.
 
 ## Updates
@@ -109,6 +117,8 @@ The file is [ports.json](ports.json) on this page.
 The program is small and not packed. `build.cmd` makes the same `PortManager.exe` from this source with the C# compiler that is part of Windows; nothing
 has to be installed. `test\run.cmd` runs the tests on a made-up GTA folder, `test\look.cmd` the test of the window. `test\demo.cmd` opens the window on a pretend GTA folder, to look
 around without touching your game.
+
+`menu\build.cmd` makes `PortMenu.asi`; that one needs the free Visual Studio 2022 Build Tools and the Script Hook V SDK. `menu\build.cmd test` runs its tests without the game.
 
 [PACKAGE.md](PACKAGE.md) describes what is inside a port's zip.
 

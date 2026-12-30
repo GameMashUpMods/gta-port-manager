@@ -17,7 +17,7 @@ public class Edit { public long pos; public string old, now; }
 /// <summary>What was changed in the archive. Saved before the change is made.</summary>
 public class SharedNote
 {
-    public bool placed, line; public string toc; public long length, time;
+    public bool placed, line; public List<string> packs = new List<string>(); public string toc; public long length, time;
     public List<Edit> edits = new List<Edit>(); public Dictionary<string, int[]> limits = new Dictionary<string, int[]>();
 }
 

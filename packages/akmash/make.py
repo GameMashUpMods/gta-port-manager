@@ -13,13 +13,13 @@ import sys
 import zipfile
 from pathlib import Path
 
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 HERE = Path(__file__).resolve().parent
 MANAGER = HERE.parents[1]
 MODS = MANAGER.parents[1] / "Claude Game Ports"
 BATMAN, VADER = MODS / "Arkham Knight - GTA 5 Mash", MODS / "darth vader - gta 5 mash"
 CANDIDATE = BATMAN / ".research" / "release_candidate_2026-12-24"
-PLUGIN = BATMAN / ".research" / "release_1.0.2" / "AKMash.asi"   # 1.0.1 (the original's own stereo mix) and the respawn after a death
+PLUGIN = BATMAN / ".research" / "release_1.1.0" / "AKMash.asi"   # 1.0.2 and the menu all ports share
 OUT = MANAGER / "bin" / "packages"
 SNDFILE = Path(os.environ.get("AK_SNDFILE", MANAGER / "bin/sndfile"))   # the official build of libsndfile: sndfile.dll and its licence
 UMODEL = Path(os.environ.get("AK_UMODEL", MANAGER / "bin/umodel"))      # Gildor's umodel, as downloaded

@@ -1,4 +1,4 @@
-DARTH VADER - THE FORCE UNLEASHED for GTA V (Story Mode)                                   version 1.0.1
+DARTH VADER - THE FORCE UNLEASHED for GTA V (Story Mode)                                   version 1.1.0
 ==========================================================================================================
 
 Play as Darth Vader from Star Wars: The Force Unleashed in GTA V Story Mode: Force Grip, Force Push, Force
@@ -14,11 +14,13 @@ This port is installed with the Port Manager: https://github.com/GameMashUpMods/
 1. Keep this zip as it is, in any folder you like. Do not unzip it.
 2. Start the Port Manager. It shows what is still missing and where to get it.
 3. Click "Choose the zip" and pick this file. Then click "Install". The conversion takes a few minutes.
-4. Click "Play this one", then start GTA V in Story Mode with BattlEye off (Rockstar's own
+4. Click "Put in the game", then start GTA V in Story Mode with BattlEye off (Rockstar's own
    option for story mode: -nobattleye).
-5. Press F9 for the Vader menu and switch Vader on. The Controls page lists every move.
+5. Press F10 for the menu of all ports, choose Darth Vader and switch him on. The Controls page lists every move.
 
-To take Vader out again: "Switch off" or "Uninstall" in the Port Manager.
+To take Vader out again: "Take out of the game" or "Uninstall" in the Port Manager.
+Several ports can be in the game together, from Port Manager 0.9 on. F10 then lists them all: choose one, switch it on
+in its own page, and the one that was on goes off first. Only one can be on at a time.
 If you used the old installer (version 1.0.0): uninstall with it first.
 
 
@@ -35,7 +37,7 @@ REQUIREMENTS
 
 CONTROLS (keyboard + mouse)
 ---------------------------
-F9                  VaderTFU menu (Num 8/2 up/down, Enter or Num 6 select, Num 4 back; keys can be changed)
+F10                 Menu (arrow keys or Num 8/2 up/down, Enter or Num 6 select, Backspace or Num 4 back)
 LMB                 Saber attack (A, AA, AAA); LMB (LMB) then E = saber + push combos
 Hold RMB            Force Grip: aim, then release to throw. While gripping: mouse = up/down/left/right,
                     W/S = in/out, A/D = left/right, LMB = grip + saber throw combo
@@ -58,17 +60,17 @@ Left Ctrl           Lock-on toggle           C    Center camera
 
 GOOD TO KNOW
 ------------
-* Story Mode only. Never go into GTA Online with it: press "Switch off" in the Port Manager first.
+* Story Mode only. Never go into GTA Online with it: press "Take out of the game" in the Port Manager first.
 * After a GTA update, Script Hook V stops working until its author updates it. Wait for that update.
 * Your Force Unleashed folder is only read. GTA's own files are never changed.
 * If Vader dies or gets busted, GTA's normal hospital / police station respawn plays (Story Mode needs
   Michael, Franklin or Trevor for that, so the mod hands your character back during the black screen),
   and Vader comes back by himself a few seconds after you respawn.
-* F9 menu > Invincible Vader: Vader takes no damage while he is on (off by default).
-* F9 menu > Vader taunts: Vader speaks lines from The Force Unleashed when he chokes, impales or cuts someone down and
+* Vader's menu > Invincible Vader: Vader takes no damage while he is on (off by default).
+* Vader's menu > Vader taunts: Vader speaks lines from The Force Unleashed when he chokes, impales or cuts someone down and
   on his big Force powers, picked at random so they don't repeat (on by default).
-* F9 menu > Imperial March on switch-on: TFU's Imperial March plays once each time you switch Vader on (it doesn't
-  loop; switching him off fades it out). On by default. F9 menu > Loop the Imperial March: it plays over and over
+* Vader's menu > Imperial March on switch-on: TFU's Imperial March plays once each time you switch Vader on (it doesn't
+  loop; switching him off fades it out). On by default. Vader's menu > Loop the Imperial March: it plays over and over
   while Vader is on instead (off by default).
 * An enemy impaled by the charged saber throw writhes on the ground for 5-10 seconds before going still.
 * Jumping or walking off a high place: Vader falls with TFU's fall pose (steer with WASD, Space for a Force jump, LMB
