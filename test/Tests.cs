@@ -80,7 +80,7 @@ static class Tests
     }
     static string BatZip(string version = "1.0", string ini = "AKMash.ini=default", string extra = "")
     {
-        return Zip("Batman 12 " + version + ".zip", "port.json={\"id\":\"akmash\",\"version\":\"" + version + "\",\"converter\":\"convert.cmd\"}", "gta/AKMash.asi=plugin " + version + link, "gta/" + ini, "README.txt=hello",
+        return Zip("Batman 12 " + version + ".zip", "port.json={\"id\":\"akmash\",\"version\":\"" + version + "\",\"converter\":\"convert.cmd\"}", "gta/AKMash.asi=plugin " + version + link, "gta/" + ini, "menu/PortMenu.asi=for an install by hand", "README.txt=hello",
             "converter/convert.cmd=@echo off\r\nif %PORT_STEP%==open copy /y \"%PORT_GTA%\\..\\guest\\open.rpf\" \"%PORT_FILE%\" >nul & exit /b 0\r\necho reading %PORT_GAME%\r\ncopy \"%PORT_GAME%\\model.txt\" \"%PORT_OUT%\\AKMashCombat.bin\" >nul\r\nmkdir \"%PORT_OUT%\\mods\\update\\x64\\dlcpacks\\akmash\"\r\necho pack> \"%PORT_OUT%\\mods\\update\\x64\\dlcpacks\\akmash\\dlc.rpf\"\r\n" + extra);
     }
     static string VadZip()

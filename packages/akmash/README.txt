@@ -26,6 +26,26 @@ Several ports can be in the game together, from Port Manager 0.9 on. F10 then li
 in its own page, and the one that was on goes off first. Only one can be on at a time.
 
 
+WITHOUT THE PORT MANAGER (by hand, for people who know OpenIV)
+------------------------------------------------------------
+1. Unzip this zip. Open codewalker.core.1.0.3.nupkg like a zip and take lib\netstandard2.0\CodeWalker.Core.dll out.
+2. Open a Command Prompt in the folder "converter" and type these lines, with your own folders. About 20 minutes:
+     set PORT_STEP=build
+     set PORT_GAME=C:\Program Files (x86)\Steam\steamapps\common\Batman Arkham Knight
+     set PORT_GTA=C:\Program Files\Epic Games\GTAV
+     set PORT_CODEWALKER=C:\Mods\CodeWalker.Core.dll
+     set PORT_OUT=C:\Mods\Batman files
+     convert.cmd
+3. Copy into your GTA V folder: everything in PORT_OUT, AKMash.asi from "gta" and PortMenu.asi from "menu".
+4. In OpenIV copy update\update.rpf into the "mods" folder (if it is not there yet) and edit that copy, never GTA's own:
+     common\data\dlclist.xml       add the line  <Item>dlcpacks:/akmash/</Item>
+     common\data\gameconfig.xml    raise these, if they are lower:  MetaDataStore 3600, MaxExtraPedModelInfos 560
+Several ports by hand work the same way. PortMenu.asi is the same file in each of them, so it is there once. F10 finds
+every port in your GTA V folder by itself and lists it. Leave PortMenu.asi there as long as one port is in the game.
+They need version 1.1.0 or newer. Do not mix both ways: take out by hand what you put in by hand before you use the
+Port Manager.
+
+
 REQUIREMENTS
 ------------
 * Your own copy of Batman: Arkham Knight (PC) with the season pass (the Premium Edition has it): Red Hood, Batgirl

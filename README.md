@@ -57,6 +57,8 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 6. In GTA V's story mode press **F10** (controller: hold LB and RB). Choose a port to get to its own page, and switch it on there. **Backspace** goes back to the list.
    When you choose another one, the first goes off, you are your GTA character again for a moment, and then the new one comes on.
 
+**Without the Port Manager** it works the same way: every port's zip has the menu in it (`menu\PortMenu.asi`), and the menu finds every port in your GTA V folder by itself. The `README.txt` in the zip has the steps for an install by hand. They need OpenIV and a few typed commands.
+
 Ports from before this menu (Batman 1.0.2, Darth Vader 1.0.1 and older) still work, but only one at a time. The program shows when a newer version is out.
 
 A short film and photos of every port show what you can do with it: slide them, or press the arrows. The film has no sound.

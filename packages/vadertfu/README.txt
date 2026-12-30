@@ -24,6 +24,26 @@ in its own page, and the one that was on goes off first. Only one can be on at a
 If you used the old installer (version 1.0.0): uninstall with it first.
 
 
+WITHOUT THE PORT MANAGER (by hand, for people who know OpenIV)
+------------------------------------------------------------
+1. Unzip this zip. Open codewalker.core.1.0.3.nupkg like a zip and take lib\netstandard2.0\CodeWalker.Core.dll out.
+2. Open a Command Prompt in the folder "converter" and type these lines, with your own folders. About 5 minutes:
+     set PORT_STEP=build
+     set PORT_GAME=C:\Program Files (x86)\Steam\steamapps\common\Star Wars The Force Unleashed
+     set PORT_GTA=C:\Program Files\Epic Games\GTAV
+     set PORT_CODEWALKER=C:\Mods\CodeWalker.Core.dll
+     set PORT_OUT=C:\Mods\Vader files
+     convert.cmd
+3. Copy into your GTA V folder: everything in PORT_OUT, VaderTFU.asi from "gta" and PortMenu.asi from "menu".
+4. In OpenIV copy update\update.rpf into the "mods" folder (if it is not there yet) and edit that copy, never GTA's own:
+     common\data\dlclist.xml       add the line  <Item>dlcpacks:/vadertfu/</Item>
+     common\data\gameconfig.xml    raise these, if they are lower:  MetaDataStore 3400 (3600 with Batman)
+Several ports by hand work the same way. PortMenu.asi is the same file in each of them, so it is there once. F10 finds
+every port in your GTA V folder by itself and lists it. Leave PortMenu.asi there as long as one port is in the game.
+They need version 1.1.0 or newer. Do not mix both ways: take out by hand what you put in by hand before you use the
+Port Manager.
+
+
 REQUIREMENTS
 ------------
 * Your own copy of Star Wars: The Force Unleashed - Ultimate Sith Edition (PC). Built and tested with the

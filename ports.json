@@ -1,5 +1,5 @@
 {
-  "manager": { "version": "0.9", "sha": "842c662877dbc3cf5ab30326118ce58c71a134c52c1e38678cc642adbdf144d0", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["Several mods can be in the game together now. In GTA V press F10 (controller: hold LB and RB): it lists them all.", "Choose a mod there and switch it on. The one that was on goes off first, by itself.", "For that, get version 1.1.0 of Batman and Darth Vader. The older versions still work, one at a time.", "\"Put in the game\" and \"Take out of the game\" took the place of \"Play this one\" and \"Switch off\"."] },
+  "manager": { "version": "0.9", "sha": "17908713b4e803404171b8ed39a5bc91b4ac2d8c2511bf28c3424c112c2f1991", "page": "https://github.com/GameMashUpMods/gta-port-manager/releases", "news": ["Several mods can be in the game together now. In GTA V press F10 (controller: hold LB and RB): it lists them all.", "Choose a mod there and switch it on. The one that was on goes off first, by itself.", "For that, get version 1.1.0 of Batman and Darth Vader. The older versions still work, one at a time.", "\"Put in the game\" and \"Take out of the game\" took the place of \"Play this one\" and \"Switch off\"."] },
   "links": { "hook": "https://www.dev-c.com/gtav/scripthookv/", "openiv": "https://openiv.com/WebIV/guest.php?get=1" },
   "updates": "https://raw.githubusercontent.com/GameMashUpMods/gta-port-manager/main/ports.json",
   "ports": [
@@ -10,7 +10,7 @@
       "shots": ["The Dark Knight", "Freeflow fights", "Glide into the Batmobile", "Fear Takedown", "Battle mode", "Grapnel"],
       "version": "1.1.0",
       "zip": "https://github.com/GameMashUpMods/gta-port-manager/releases/download/0.9/AKMash_1.1.0.zip",
-      "sha": "87f9217ff4136be3d3186b161ff5d4c20d667f523609d78b26196cb8b14076e1",
+      "sha": "4e6923059ceca0e35b4dcc9f6fc88e032511a60533bfb417c8b5fd43c5cfa5d7",
       "page": "https://github.com/GameMashUpMods/gta-port-manager/releases",
       "game": { "name": "Batman: Arkham Knight", "file": "Binaries/Win64/BatmanAK.exe" },
       "files": ["AKMash.asi", "AKMash*.bin", "mods/update/x64/dlcpacks/akmash/dlc.rpf"],
@@ -26,7 +26,7 @@
       "shots": ["Lightsaber combos", "Force Repulse", "Force Grip", "Saber throw", "Force Choke", "Force jump"],
       "version": "1.1.0",
       "zip": "https://github.com/GameMashUpMods/gta-port-manager/releases/download/0.9/VaderTFU_1.1.0.zip",
-      "sha": "ea095b2a48c5a92599cbf1e3614dd7170eaab3438e38a6ad86ca7f70f388ce30",
+      "sha": "c0a731f11df5a9b8cb215ccabda838354ee6dc4579b1d60d681a9e327cf587d2",
       "page": "https://github.com/GameMashUpMods/gta-port-manager/releases",
       "game": { "name": "Star Wars: The Force Unleashed", "file": "SWTFU.exe" },
       "files": ["VaderTFU.asi", "VaderTFU/", "mods/update/x64/dlcpacks/vadertfu/dlc.rpf"],

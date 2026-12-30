@@ -52,6 +52,8 @@ def main():
     conv.mkdir(parents=True)
     (work / "gta").mkdir()
     shutil.copy2(VADER / "mod" / "build" / "VaderTFU.asi", work / "gta")
+    (work / "menu").mkdir()
+    shutil.copy2(MANAGER / "bin" / "menu" / "PortMenu.asi", work / "menu")   # for an install by hand; the Port Manager uses its own
     (work / "port.json").write_text(json.dumps({"id": "vadertfu", "version": VERSION, "converter": "convert.cmd"}, indent=1), encoding="utf-8")
     shutil.copy2(HERE / "README.txt", work)
     for f in ("convert.cmd", "convert.py"):

@@ -34,6 +34,7 @@ All ports share one menu: F10, or LB and RB held, lists them. Every port must be
 - Copy `menu/port_menu.h` into the port's source unchanged and include it in one `.cpp`. Its beginning says what to call. Never write another way to open a menu or to switch a character on.
 - Its switch only asks (`port::Want`). `port::Tick` says when the port may really come on: after every other one has gone off. Going off must give the player back their GTA character, weapons, clothes and health.
 - A port without it still works, but the manager never puts it into the game beside another one.
+- The zip has `menu/PortMenu.asi` in it and says in its README how to install by hand. The list works without the Port Manager too: it finds every port in the GTA folder by itself.
 - Hooks: another port may have hooked the same function of GTA. Accept a function that begins with a jump and chain to it, as `builder.h` in the Batman port does.
 - `limits` are measured with all other ports in the game, not alone. The manager uses the highest of each.
 - Before a release: `menu\build.cmd test`, then in the game every switch between this port and each other one, in both directions, in a fight, in a vehicle and after dying.

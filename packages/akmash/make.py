@@ -158,6 +158,8 @@ def main():
     conv.mkdir(parents=True)
     (work / "gta").mkdir()
     shutil.copy2(PLUGIN, work / "gta")
+    (work / "menu").mkdir()
+    shutil.copy2(MANAGER / "bin" / "menu" / "PortMenu.asi", work / "menu")   # for an install by hand; the Port Manager uses its own
     (work / "port.json").write_text(json.dumps({"id": "akmash", "version": VERSION, "converter": "convert.cmd"}, indent=1), encoding="utf-8")
     (work / "README.txt").write_text((HERE / "README.txt").read_text(encoding="utf-8").replace("@VERSION@", VERSION), encoding="utf-8")
     converter(conv)
