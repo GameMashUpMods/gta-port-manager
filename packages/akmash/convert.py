@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CWTOOL, TEXCONV, UMODEL, SNDFILE = HERE / "cwtool/cwtool.exe", HERE / "texconv/texconv.exe", HERE / "umodel/umodel_64.exe", HERE / "sndfile/sndfile.dll"
-SPACE = 40   # GB on the drive of the temp folder
+SPACE = 45   # GB on the drive of the temp folder
 R = ".research/"
 PED, BIN, YCD, JOBS, CH, EX = R + "ped/", R + "ped/bin/", R + "anim/ycd/", R + "anim/jobs/", R + "re/characters/", R + "export/"
 MESH, GLTF = EX + "mesh/Playable_Batman_Std_SF", EX + "gltf/Playable_Batman_Std_SF"
@@ -37,9 +37,9 @@ FACES, HOLDS, CAPES = "robin nightwing catwoman harley batgirl".split(), "redhoo
 VOICE = dict(robin="Playable_Robin0_SF BmGame:Robin", catwoman="Playable_Catwoman0_SF BmGame:Catwoman GSCatwomanDLC_02 GSCatwomanDLC_01", harley="Playable_DLCHarleyQuinn_SF",
              batgirl="Playable_DLCBatgirl_SF", redhood="Playable_DLCRedHood_SF", nightwing="Playable_Nightwing0_SF BmGame:Nightwing", azrael="Startup:Azrael+EMOTE_Azreal")
 PACKAGES = [f"Playable_{p}_SF" for p in "DLCRedHood Nightwing0 Robin0 Catwoman0 DLCHarleyQuinn DLCBatgirl Azrael".split()]
-INGAME = "enemy combat_enemy predator_enemy dazed_enemy".split()
+INGAME = "enemy combat_enemy predator_enemy dazed_enemy frozen_enemy".split()
 THUGS = [f"akmash_thug_0{i}" for i in range(1, 7)]
-DATA = ["AKMash" + n + ".bin" for n in "Audio Bus Cams Cape Combat Engine Fear Flash Gotham Hud Music Text Xray".split()] + [f"AKMash_{h}.bin" for h in HEROES] + \
+DATA = ["AKMash" + n + ".bin" for n in "Audio Bus Cams Cape Combat Engine Fear Flash Flip Gotham Hud Music Text Xray".split()] + [f"AKMash_{h}.bin" for h in HEROES] + \
        [f"AKMash{k}_{h}.bin" for k, hs in (("Audio", HEROES), ("Cape", CAPES), ("Face", FACES), ("Holds", HOLDS)) for h in hs]
 DLC_REL = "mods/update/x64/dlcpacks/akmash/dlc.rpf"
 
@@ -114,6 +114,13 @@ class Runner:
             shutil.copy2(f, self.work / out / (f.name.replace(less, "") if less else f.name))
 
 
+def wardrobe():
+    """keys of the outfits and of the other Batmobiles that this copy of the game has"""
+    sys.path.insert(0, str(HERE / "tools/characters"))
+    import outfits
+    return {o[0]: o[1] for o in outfits.owned(outfits.OUTFITS)}, [c[0] for c in outfits.owned(outfits.CARS)], list(outfits.OWN)
+
+
 def plan(r: Runner):
     """name: (names that must be finished before, memory in GB, the work)"""
     W = r.work
@@ -122,8 +129,8 @@ def plan(r: Runner):
     def add(name, after, gb, *jobs):
         T[name] = (after.split(), gb, jobs)
 
-    def py(line, **o):
-        return lambda: r.py(line, **o)
+    def py(line, more=(), **o):
+        return lambda: r.py(line, *more, **o)
 
     def lists():
         """the finished lists, with the full path where a script starts from another folder"""
@@ -203,10 +210,11 @@ def plan(r: Runner):
     add("marks", "cache", 5, py("anim/notifies.py build"), py("anim/notifies.py build Startup"), py("anim/meta.py"), lists, py("anim/enemy_notifies.py"), py("anim/joker_notifies.py"))
     add("notes", "cache", 5, py("characters/notes.py " + " ".join(PACKAGES)))
     add("chatter", "cache", 5, py("ak/chatter.py"))
-    add("capes", "export cache", 5, py("ak/objects.py Startup ^RCape|^CapeSkeletalMesh1$|^RAnimNode_Cape", to=R + "re/cape_objects.json"), py("characters/capes.py"))
+    add("capes", "export cache", 5, py("ak/objects.py Startup ^RCape|^CapeSkeletalMesh1$|^RAnimNode_Cape", to=R + "re/cape_objects.json"), py("characters/capes.py"), py(f"gta/cape_moves.py {R}re/cape_moves.json"))
+    add("roots", "export cache", 5, py("anim/root_motion.py build"))   # the way of the actor, stored beside the bones
     add("effects", "export cache", 5, py("ak/build_shake.py"), py("ak/build_fx.py"), py("ak/damage_mask.py"), py("ak/detective_tex.py"), py("ak/call_marker.py"),
         py("batmobile/notif.py Playable_Batmobile_SF Batmobile_V2_Pose_States", to=R + "re/bm_tools/notif_car.txt"))
-    add("data", "export marks notes capes", 5, py("anim/catalogue.py"), py("anim/cape_export.py"), py("anim/joker_jobs.py"), py("anim/jokerboss_notifies.py"), py("anim/jokerboss_jobs.py"), py("anim/lay_down.py"), lists)
+    add("data", "export marks notes capes roots", 5, py("anim/catalogue.py"), py("anim/cape_export.py"), py("anim/joker_jobs.py"), py("anim/jokerboss_notifies.py"), py("anim/jokerboss_jobs.py"), py("anim/lay_down.py"), lists)
     add("hero_data", "data", 5, py("anim/hero_data.py"), py("anim/char_azrael.py"), lists)
     # ---- Batman
     add("batman", "export stock", 2, lambda: r.py("gta/build_ped.py", MESH, GLTF, STOCK, PED + "xml", TEXCONV), lambda: r.py("gta/build_joker.py", MESH, EX + "joker", PED + "xml", PED + "joker", TEXCONV),
@@ -217,14 +225,15 @@ def plan(r: Runner):
     for c in INGAME:
         add("ycd " + c, "batman hero_data stock", 2, ycd("akmash@" + c))
     add("sounds", "hero_data stock effects", 6, lambda: r.py("anim/clip_marks.py", HERE / "lists/clips.json"), py("ak/build_audio.py"), lambda: r.py("gta/build_sound.py", PED + "AKMashAudio.bin", *(f"{JOBS}{n}.json" for n in ("akmash@glide akmash@grapnel akmash@move extra ground_extra akmash@combat combat_extra combat_joker climb_extra "
-        "gadget_extra predator_extra akmash@combat_enemy akmash@enemy akmash@predator_enemy akmash@dazed_enemy").split())))
+        "gadget_extra predator_extra akmash@combat_enemy akmash@enemy akmash@predator_enemy akmash@dazed_enemy akmash@frozen_enemy").split())))
     add("engine", "cache", 5, py("ak/rev_engine.py"))
     add("hud", "export effects batman stock", 4, py("ak/ui_font.py"), py("ak/build_hud.py"), py("ak/build_car_hud.py"), py(f"gta/build_hero_hud.py {PED}AKMashHud.bin grapple={R}ui/HudModuleTargets_1454 fight boost panels car"), py(f"gta/build_flash.py {PED}AKMashFlash.bin"))
     add("xray", "export effects batman stock", 3, py("gta/build_xray.py build"))
     add("gotham", "export cache", 5, py("ak/build_gotham.py"))
     add("fear", "hero_data stock batman", 5, py("gta/build_fear.py"), py("ak/build_fear_voice.py"))
     add("music", "chatter", 5, py("ak/build_music.py 86400"))
-    add("props", "batman hero_data", 2, lambda: r.py("gta/build_props.py", R + "props", HERO, BODY, R + "props/xml", TEXCONV, "mod/src/props_gen.h"), lambda: r.xml2bin(R + "props/bin", R + "props/xml/akmash_*.xml"))
+    add("props", "batman hero_data effects", 2, lambda: r.py("gta/build_props.py", R + "props", HERO, BODY, R + "props/xml", TEXCONV, "mod/src/props_gen.h"), lambda: r.xml2bin(R + "props/bin", R + "props/xml/akmash_*.xml"),
+        lambda: r.py("gta/build_fx_props.py", TEXCONV, CWTOOL), py(f"gta/build_flip.py {PED}AKMashFlip.bin"))
     add("car", "export effects", 3, lambda: r.py("gta/build_car.py", R + "batmobile", R + "batmobile/xml", TEXCONV, R + "re/bm_tools/notif_car.txt", R + "batmobile/parts/AKMashCar.bin"),
         lambda: r.xml2bin(R + "batmobile/bin", R + "batmobile/xml/*.ydr.xml", R + "batmobile/xml/akmash_bm.yt*.xml"))
     for n in THUGS:
@@ -244,10 +253,23 @@ def plan(r: Runner):
     add("bus", f"fear {done('sound', HEROES)}", 4, py("characters/char_barks.py"), py("ak/build_bus.py"))
     add("text", f"fear chatter {done('sound', HEROES)}", 5, py("ak/build_text.py"))
 
+    # ---- outfits, the other Batmobiles and the menu's pictures
+    outfits, cars, own = wardrobe()
+    for k, hero in outfits.items():
+        add("outfit " + k, "batman hero_data" if hero == "batman" else "details", 3, body(k))
+    add("outfit_capes", "cape details", 3, py("gta/build_outfits.py capes"))
+    for k in cars:
+        X = f"{R}batmobile/skins/{k}/xml/"
+        add("skin " + k, "car cache", 4, py(f"gta/build_carskins.py {k}", more=[TEXCONV]), lambda X=X: r.xml2bin(BIN, X + "*.ydr.xml", X + "*.yt*.xml"))
+    seen, S = ["car_bm", *("car_" + k for k in cars), *own, *outfits], 6
+    for i in range(S):
+        add(f"pictures {i + 1}", f"details carrier car {done('outfit', outfits)} {done('skin', cars)}", 2, py(f"gta/portrait.py {PED}looks " + " ".join(seen[i::S])))
+    add("looks", "outfit_capes " + " ".join(f"pictures_{i + 1}" for i in range(S)), 1, py("gta/pack_looks.py"))
+
     def pack():
-        r.copy(BIN, *(f"{YCD}akmash@{c}.ycd" for c in ["carrier", "fear_enemy", *INGAME, *(k + "_enemy" for k in PAIRED)]), R + "props/bin/*", R + "batmobile/bin/*.y*", PED + "kit/bin/*")
+        r.copy(BIN, *(f"{YCD}akmash@{c}.ycd" for c in ["carrier", "fear_enemy", *INGAME, *(k + "_enemy" for k in PAIRED)]), R + "props/bin/*", R + "props/fx/bin/*", R + "batmobile/bin/*.y*", PED + "kit/bin/*")
         r.py("gta/build_dlc.py", PED + "bin", PED + "stage", PED + "dlc.rpf", CWTOOL, KEY)
-    add("pack", f"carrier fear props car gotham details {' '.join(THUGS)} {done('ycd', [*INGAME, *PAIRED])}", 2, pack)
+    add("pack", f"looks carrier fear props car gotham details {' '.join(THUGS)} {done('ycd', [*INGAME, *PAIRED])}", 2, pack)
     return {n.replace(" ", "_"): t for n, t in T.items()}
 
 
@@ -282,6 +304,9 @@ def build(r: Runner, out: Path, done=()):
             raise Fault(f"{n} was not made.")
         shutil.move(src, out / n)
     shutil.move(r.work / R / "batmobile/parts/AKMashCar.bin", out / "AKMashCar.bin")
+    rows = [x.split("|") for x in (r.work / PED / "AKMashLooks.bin").read_text(encoding="ascii").splitlines()]
+    for n in ["AKMashLooks.bin", *sorted({f"AKMashCape_{x[2]}.bin" for x in rows if x[0] != "car" and x[2] != "-"})]:
+        shutil.move(r.work / PED / n, out / n)
     (out / DLC_REL).parent.mkdir(parents=True, exist_ok=True)
     shutil.move(r.work / PED / "dlc.rpf", out / DLC_REL)
 
@@ -306,6 +331,7 @@ def main():
             raise Fault("x64v.rpf is missing in your GTA V folder. Let the launcher check the game's files.")
         if shutil.disk_usage(work).free < SPACE << 30:
             raise Fault(f"About {SPACE} GB of free space are needed on the drive of the temp folder while the files are made.")
+        os.environ["AK_DIR"] = str(game)   # for wardrobe()
         shutil.copytree(HERE / "tools", work / "tools")
         for d in ("mod/src", PED + "bin", R + "anim/ycd/back", JOBS, CH, R + "re/bm_tools", R + "ui/hud", R + "fx", R + "gta", R + "props/xml", R + "batmobile/xml", R + "batmobile/parts", *(f"{CH}{k}/snd" for k in HEROES)):
             (work / d).mkdir(parents=True, exist_ok=True)

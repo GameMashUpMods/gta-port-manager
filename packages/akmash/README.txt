@@ -14,7 +14,7 @@ INSTALL
 This port is installed with the Port Manager: https://github.com/GameMashUpMods/gta-port-manager
 1. Keep this zip as it is, in any folder you like. Do not unzip it.
 2. Start the Port Manager. It shows what is still missing and where to get it.
-3. Click "Choose the zip" and pick this file. Then click "Install". This took 15 minutes on the PC
+3. Click "Choose the zip" and pick this file. Then click "Install". This took 30 minutes on the PC
    it was made on. A slower one needs longer. "Stop" is safe.
 4. Click "Put in the game", then start GTA V in Story Mode with BattlEye off (Rockstar's own
    option for story mode: -nobattleye).
@@ -29,7 +29,7 @@ in its own page, and the one that was on goes off first. Only one can be on at a
 WITHOUT THE PORT MANAGER (by hand, for people who know OpenIV)
 ------------------------------------------------------------
 1. Unzip this zip. Open codewalker.core.1.0.3.nupkg like a zip and take lib\netstandard2.0\CodeWalker.Core.dll out.
-2. Open a Command Prompt in the folder "converter" and type these lines, with your own folders. About 20 minutes:
+2. Open a Command Prompt in the folder "converter" and type these lines, with your own folders. About 30 minutes:
      set PORT_STEP=build
      set PORT_GAME=C:\Program Files (x86)\Steam\steamapps\common\Batman Arkham Knight
      set PORT_GTA=C:\Program Files\Epic Games\GTAV
@@ -46,6 +46,25 @@ They need version 1.1.0 or newer. Do not mix both ways: take out by hand what yo
 Port Manager.
 
 
+NEW IN 1.2.0
+------------
+* Outfits: the menu has a row "Outfit" for each character, with a picture of every outfit beside it. Batman has 24,
+  among them Bruce Wayne and, just for fun, the Joker with all of Batman's moves. Robin, Nightwing, Red Hood, Catwoman
+  and Harley Quinn have theirs too. "Apply outfit" changes clothes in a quick scene.
+* Batmobile skins: a row "Batmobile" with a picture of each. The car drives and fights the same with every skin.
+* Capes blow about less when he stands. Menu, "Cape wind": Off, Light or Original.
+* "Never wanted" also takes the stars away that are there already.
+* Every move goes exactly the way of the original's own animation, on both sides of a fight: strikes, counters,
+  takedowns and beatdowns.
+* Line launcher: the line runs through the top of the launcher in Batman's hand from the shot to the end.
+* Gadgets thrown at once show the right model in the hand. Each gadget works by the original's own numbers.
+* Capes: both sides fold in at a wall, clean edges, the original's cape states for more moves.
+* Gliding into a wall: feet on the wall, kick off, or glide on along it.
+* The grapnel and the climb find narrow ledges and get stuck less often.
+* Batmobile Remote in the gadget wheel: calls the car.
+* Controller: the vibration was mostly missing and is there now.
+
+
 REQUIREMENTS
 ------------
 * Your own copy of Batman: Arkham Knight (PC) with the season pass (the Premium Edition has it): Red Hood, Batgirl
@@ -54,7 +73,7 @@ REQUIREMENTS
 * Script Hook V with its dinput8.dll: dev-c.com/gtav/scripthookv
 * OpenIV with "OpenIV.asi" installed (Tools > ASI Manager): openiv.com
 * CodeWalker.Core 1.0.3, a library by dexyfex: the Port Manager has the link to it on nuget.org.
-* Windows 10/11 64-bit, 16 GB of memory, about 40 GB of free space while it installs. About 4 GB stay in use.
+* Windows 10/11 64-bit, 16 GB of memory, about 45 GB of free space while it installs. About 5 GB stay in use.
 
 
 CONTROLS (the buttons of Arkham Knight; keys can be changed in the menu, page "Controls")
@@ -68,6 +87,8 @@ Dive in the glide         Left Ctrl held                                RT held
 Crouch                    Left Ctrl held, or Caps Lock on and off       RT held
 Grapnel                   F                                             RB
 Launch on the grapnel     Space twice                                   A twice
+Kick off a wall           Space again as his feet touch it              A again
+Glide on along a wall     keep Space held                               keep A held
 Detective Mode            X                                             D-pad up
 Zoom                      Z                                             right stick pressed
 
@@ -96,6 +117,7 @@ Eject into the glide      F twice                                       A twice
 Battle mode               right mouse held                              LT held
 
 Another character: menu, row "Character", then Enter on "Apply character".
+Other clothes: menu, row "Outfit", then Enter on "Apply outfit". Another Batmobile: menu, row "Batmobile".
 
 
 GOOD TO KNOW

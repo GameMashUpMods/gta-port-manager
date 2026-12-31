@@ -48,7 +48,7 @@ Downloading OpenIV is not enough: install it, then press one button inside it.
 2. Press **Install requirements** and follow the green bar until every line has a ✓:
    - Script Hook V: click "Download" on the page that opens. The program sees the zip in your Downloads folder and does the rest.
    - OpenIV: open the downloaded `ovisetup.exe`. The program then opens OpenIV; there choose Tools > ASI Manager and press Install at OpenIV.ASI. [Step by step](#openiv-step-by-step)
-3. Press **Download the mod** next to the port. The program gets the right file, for example `AKMash_1.1.0.zip` (Batman), saves it in the folder "GTA5 Port Mods" on your desktop and picks it for you.
+3. Press **Download the mod** next to the port. The program gets the right file, for example `AKMash_1.2.0.zip` (Batman), saves it in the folder "GTA5 Port Mods" on your desktop and picks it for you.
    You would rather do it by hand? Make a folder on your desktop called **GTA5 Port Mods**. Save the port's zip in it (do not unzip it), and `codewalker.core.1.0.3.nupkg` too. Then press
    **choose the file** next to each of them in the list and pick it there. A zip can also be dropped on the window. Leave the files there until the port is installed.
    ![The list names the file each mod needs, with a link to download it and one to choose it](docs/download.png)
