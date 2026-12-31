@@ -1,4 +1,4 @@
-DARTH VADER - THE FORCE UNLEASHED for GTA V (Story Mode)                                   version 1.1.0
+DARTH VADER - THE FORCE UNLEASHED for GTA V (Story Mode)                                   version 1.2.0
 ==========================================================================================================
 
 Play as Darth Vader from Star Wars: The Force Unleashed in GTA V Story Mode: Force Grip, Force Push, Force
@@ -6,6 +6,17 @@ Repulse, Force Choke, saber combos, saber throw, Force Crush, The Force Unleashe
 
 THIS DOWNLOAD CONTAINS NO GAME FILES. Vader is built on your PC from YOUR OWN copy of Star Wars: The Force
 Unleashed. You need legitimate copies of both games.
+
+
+NEW IN 1.2.0
+------------
+- Anyone about to hit Vader is thrown back by a swing of the arm on that side: fists, knives, bats and cars, just
+  before they connect, also while he holds something in the Force. He can no longer be knocked over.
+- The attack in the air dives all the way to the ground, from any height.
+- Long falls get faster and faster, and the shockwave of the landing grows with the speed.
+- The cape no longer flies about in dashes, jumps and dash attacks, and no longer flashes up as a flat sheet.
+- His walk is Vader's own in every step now: starts, stops, turns and slopes used to be GTA's.
+Coming from an older version: the animations are new, so let the Port Manager install it again (a few minutes).
 
 
 INSTALL
